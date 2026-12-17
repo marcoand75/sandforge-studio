@@ -11,12 +11,17 @@
   "wizard": {
     "title": "Benvenuto in SandForge Studio",
     "description": "Configuriamo il tuo ambiente. Questo wizard rileverà l'hardware e scaricherà i modelli necessari.",
+    "next": "Avanti",
+    "hardwareDetection": "Rilevamento hardware in corso...",
+    "downloadModels": "Download dei modelli necessari...",
+    "testGeneration": "Esecuzione di una generazione di test...",
     "complete": "Completa Configurazione"
   },
   "studio": {
     "title": "Genera Modello 3D",
     "promptPlaceholder": "Descrivi il tuo modello 3D...",
-    "generate": "Genera"
+    "generate": "Genera",
+    "generating": "Generazione..."
   },
   "viewer": {
     "noModel": "Nessun modello caricato"
