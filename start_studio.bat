@@ -1,0 +1,3 @@
+@echo off
+echo Starting SandForge Studio...
+python backend\scripts\start_studio.py
