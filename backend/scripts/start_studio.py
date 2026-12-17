@@ -34,19 +34,46 @@ def wait_http(url: str, timeout: float) -> bool:
     return False
 
 
-def open_native_window(url: str) -> bool:
-    """Open the pywebview desktop window; blocks until it is closed."""
+def open_native_window(api_port: int, web_port: int) -> None:
+    """Splash-first native window: appears instantly, then loads the app when ready.
+
+    storage_path persists localStorage (wizard/language) across launches, like the
+    reference desktop app; background_color avoids a white flash."""
     import webview
     # WebView2 renders blank on some GPU/driver combos; disable GPU compositing.
     os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-gpu")
-    webview.create_window("SandForge Studio", url, width=1400, height=900, min_size=(900, 600))
-    print("opening desktop window...")
-    webview.start()
-    return True
+
+    splash = f"http://127.0.0.1:{api_port}/splash"
+    win = webview.create_window(
+        "SandForge Studio", url=splash, width=1400, height=900,
+        min_size=(900, 600), resizable=True, background_color="#0B0E14",
+    )
+
+    def boot():
+        # From this thread only load_url; touching the window off the GUI loop hangs it.
+        if wait_http(f"http://127.0.0.1:{web_port}", 60):
+            win.load_url(f"http://127.0.0.1:{web_port}")
+        else:
+            print("[desktop] frontend not ready in time", flush=True)
+
+    def shown():
+        print("[desktop] window shown", flush=True)
+
+    def loaded():
+        print("[desktop] page loaded", flush=True)
+
+    try:
+        win.events.shown += shown
+        win.events.loaded += loaded
+    except Exception:
+        pass
+
+    storage = Path(__file__).resolve().parents[2] / "runtime" / "webview_profile"
+    storage.mkdir(parents=True, exist_ok=True)
+    webview.start(boot, (), storage_path=str(storage))
 
 
-def open_browser_app(url: str):
-    """Edge/Chrome in app-mode look like a desktop app; default browser as last resort."""
+def open_browser(url: str) -> None:
     for name in ("msedge", "chrome"):
         try:
             subprocess.Popen([name, f"--app={url}"])
@@ -76,30 +103,23 @@ def main():
     env = {**os.environ, "SF_API_PORT": str(api_port)}
     frontend = subprocess.Popen(
         ["npm", "run", "dev", "--", "--port", str(web_port), "--strictPort"],
-        cwd=str(root / "apps" / "web"),
-        shell=True,
-        env=env,
+        cwd=str(root / "apps" / "web"), shell=True, env=env,
     )
-    if not wait_http(f"http://127.0.0.1:{web_port}", 60):
-        print("frontend failed to start")
-        frontend.terminate()
-        backend.terminate()
-        sys.exit(1)
 
     url = f"http://127.0.0.1:{web_port}"
     print(f"SandForge Studio: backend :{api_port}, frontend :{web_port}")
 
     # SF_OPEN=auto|webview|edge|chrome|browser chooses how the UI is shown.
     mode = os.environ.get("SF_OPEN", "auto")
-    window_opened = False
+    opened = False
     if mode in ("auto", "webview"):
         try:
-            open_native_window(url)
-            window_opened = True
+            open_native_window(api_port, web_port)
+            opened = True
         except Exception as exc:
             print(f"desktop window unavailable ({exc})")
 
-    if not window_opened:
+    if not opened:
         if mode == "webview":
             backend.terminate()
             frontend.terminate()
