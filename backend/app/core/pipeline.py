@@ -16,8 +16,15 @@ from app.core.auto_repair import AutoRepair
 SYSTEM_PROMPT = (
     "You are a Sand3D code generator. Respond with ONLY valid Python code "
     "using the sand3d library (import sand3d as s3d). Define top-level "
-    "dimension variables, build the model, then call s3d.export(<model>, "
-    "'model.glb'). No explanations, no markdown fences."
+    "dimension variables, build the model, then export it. Always start with "
+    "'import sand3d as s3d'.\n"
+    "Boolean ops (cut/blend/dent) CONSUME their inputs and return a new "
+    "object: export that result, never an input. Example:\n"
+    "body = s3d.box(\"body\", W, D, H)\n"
+    "tool = s3d.cylinder(\"tool\", dia, H * 3)\n"
+    "result = s3d.cut(body, tool)\n"
+    "s3d.export(result, \"model.glb\")\n"
+    "No explanations, no markdown fences."
 )
 REPAIR_PROMPT = (
     "Fix this Sand3D Python code so it runs without errors. Respond with ONLY "
@@ -132,13 +139,16 @@ class Pipeline:
             fixed = self.repair.attempt(code, result.stderr)
             self.runner.shutdown()
             if not fixed:
-                break
+                continue
             code = _ensure_export(_extract_code(fixed))
             (project / "gen.py").write_text(code, encoding="utf-8")
             result = self.executor.execute(code, project, expected_glb=project / "model.glb")
 
         if not result.success:
-            raise RuntimeError(result.stderr[-1500:] or "Sand3D execution failed")
+            detail = result.stderr[-1500:] or "Sand3D execution failed"
+            if self.repair.last_error:
+                detail += f"\nrepair error: {self.repair.last_error}"
+            raise RuntimeError(detail)
 
         job.code = code
         job.glb_url = f"/api/projects/{job.id}/files/model.glb"

@@ -10,10 +10,20 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.hardware import detect_hardware
 from app.core.pipeline import JOBS, GenerationJob, Pipeline
 
 router = APIRouter()
 _pipeline = Pipeline()
+
+PROFILE_TAGS = {"eco": "2b", "balanced": "4b", "sweetspot": "9b", "quality": "9b", "studio": "9b"}
+
+
+def recommended_tag() -> str:
+    try:
+        return PROFILE_TAGS.get(detect_hardware().name, "")
+    except Exception:
+        return ""
 
 
 class GenerateRequest(BaseModel):
@@ -23,13 +33,16 @@ class GenerateRequest(BaseModel):
 
 def list_dust_models() -> list:
     models_dir = Path(settings.models_dir)
+    rec = recommended_tag()
     out = []
     for f in sorted(models_dir.glob("dust-research-v1-*.gguf")):
         m = re.match(r"dust-research-v1-(\d+b)", f.name, re.I)
+        tag = m.group(1).lower() if m else f.stem
         out.append({
-            "tag": m.group(1).lower() if m else f.stem,
+            "tag": tag,
             "name": f.name,
             "size_mb": round(f.stat().st_size / 1048576, 1),
+            "recommended": tag == rec,
         })
     return out
 

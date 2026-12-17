@@ -14,6 +14,7 @@ export interface ModelOption {
   tag: string
   name: string
   size_mb: number
+  recommended?: boolean
 }
 
 interface JobStage {
@@ -53,7 +54,8 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
       const res = await fetch('/api/models')
       if (!res.ok) return
       const models: ModelOption[] = await res.json()
-      set({ models, selectedModel: get().selectedModel || models[0]?.tag || '' })
+      const preferred = models.find((m) => m.recommended)?.tag ?? models[0]?.tag ?? ''
+      set({ models, selectedModel: get().selectedModel || preferred })
     } catch {
       /* backend offline: selector stays empty */
     }
