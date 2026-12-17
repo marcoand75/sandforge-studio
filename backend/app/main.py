@@ -1,6 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from app.api import hardware, generate, projects
 
 app = FastAPI(title="SandForge Studio API", version="0.1.0")
@@ -44,3 +46,19 @@ align-items:center;justify-content:center;font-family:system-ui,sans-serif}
 @app.get("/splash", response_class=HTMLResponse)
 async def splash():
     return SPLASH_HTML
+
+
+WEB_ROOT = Path(__file__).resolve().parents[2] / "apps" / "web"
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(content=(WEB_ROOT / "public" / "icon.svg").read_bytes(), media_type="image/svg+xml")
+
+
+# Desktop mode serves the built frontend from the backend: one process, one HTTP origin.
+# Mount last so API and splash routes keep priority.
+if (WEB_ROOT / "dist").is_dir():
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory=str(WEB_ROOT / "dist"), html=True), name="web")
