@@ -1,0 +1,24 @@
+{
+  "app": {
+    "title": "SandForge Studio"
+  },
+  "common": {
+    "toggleLanguage": "Toggle language"
+  },
+  "status": {
+    "ready": "Ready"
+  },
+  "wizard": {
+    "title": "Welcome to SandForge Studio",
+    "description": "Let's set up your environment. This wizard will detect your hardware and download necessary models.",
+    "complete": "Complete Setup"
+  },
+  "studio": {
+    "title": "Generate 3D Model",
+    "promptPlaceholder": "Describe your 3D model...",
+    "generate": "Generate"
+  },
+  "viewer": {
+    "noModel": "No model loaded"
+  }
+}
