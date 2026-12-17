@@ -1,107 +1,75 @@
-# SandForge Studio
+<p align="center">
+  <img src="apps/web/public/icon.svg" alt="SandForge Studio" width="72" height="72" />
+</p>
 
-Local-first 3D generation app using Dust models (2B/4B/9B) via llama.cpp and Sand3D. Generate parametric 3D models from text and reference images with zero cloud dependencies.
+<h1 align="center">SandForge Studio</h1>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="Local-first" src="https://img.shields.io/badge/local--first-offline-success.svg">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-yellow.svg">
+  <img alt="React 19" src="https://img.shields.io/badge/react-19-61dafb.svg">
+</p>
+
+Local-first 3D generation studio. Turns text and reference images into parametric 3D meshes
+using **Dust** models via **llama.cpp** and **Sand3D** — entirely on your own hardware, no cloud.
+
+[Italiano](README_IT.md)
 
 ## Features
 
-- **Local-first**: No cloud APIs, runs entirely on your machine
-- **VRAM-aware**: Sequential pipeline unloads LLM before Sand3D execution (8GB VRAM sweet spot)
-- **Parametric generation**: Smart sliders for live 3D model adjustments
-- **Auto-repair**: Automatic code correction on Sand3D execution errors
-- **Multi-format export**: GLB, OBJ, STL, USD, URDF
-- **Full i18n**: English and Italian support
+- **Local-first** — no cloud APIs; everything runs on your machine.
+- **VRAM-aware** — auto-detects GPU and picks a model profile (eco / balanced / sweetspot).
+- **Parametric output** — editable parameters and sliders drive the mesh, not just a static export.
+- **Text + image** — prompt box and reference-image dropzone.
+- **Live 3D viewer** — React Three Fiber preview with turntable.
+- **Multi-format export** — GLB / OBJ / STL.
+- **Bilingual UI** — English / Italian, hot-switchable.
 
-## Requirements
-
-- Python 3.11+
-- Node.js 18+
-- 8GB VRAM recommended (4GB minimum for 2B models)
-- Windows/Linux/macOS
-
-## Quick Start
-
-### 1. Setup
+## Quick start
 
 ```bash
-# Clone repository
-git clone https://github.com/yourusername/sandforge-studio.git
-cd sandforge-studio
+# 1. Provision environment (Python venv, llama.cpp runtime, Sand3D venv, npm install)
+scripts/setup_dev.bat        # Windows
+scripts/setup_dev.sh         # Linux/macOS
 
-# Run setup script
-./scripts/setup_dev.sh
+# 2. Launch the app
+scripts/start_studio.bat     # Windows
 ```
 
-### 2. Start Studio
+The backend serves the API on `:8000`; the frontend on `:5173`. Open `http://localhost:5173`.
+
+## Models
+
+Models are **not** redistributed. Download Dust GGUF weights from the upstream HuggingFace
+repositories and place them in your models directory (default `models/`, configurable via
+`MODELS_DIR`). Recommended quants: `2B Q4_K_M`, `4B Q4_K_M`, `9B Q4_K_M`.
+
+See `THIRD_PARTY_LICENSES.md` for component licenses and model terms.
+
+## Build
 
 ```bash
-./scripts/start_studio.sh
+cd apps/web && npm run build     # frontend bundle
 ```
 
-This launches:
-- Backend API server (FastAPI)
-- Frontend dev server (Vite)
-- Desktop wrapper (pywebview)
+Desktop packaging (pywebview) is wired through `scripts/build_windows.bat`.
 
-### 3. Generate Models
+## Author
 
-1. Complete onboarding wizard (hardware detection, model download)
-2. Enter prompt: "a parametric hexagonal bolt M10 x 50mm"
-3. Click Generate
-4. View 3D model, adjust parameters with sliders
-5. Export in your preferred format
+**Marco Andreacchio (marcoand75)** — developer and maker; MCP routers, local AI, crafted interfaces.
 
-## Development
-
-### Backend
-
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-### Frontend
-
-```bash
-cd apps/web
-npm install
-npm run dev
-```
-
-### Testing
-
-```bash
-# Backend tests
-cd backend
-pytest
-
-# Frontend tests
-cd apps/web
-npm run test
-```
-
-## Architecture
-
-- **Backend**: FastAPI + WebSocket (Python)
-- **Frontend**: React + Vite + TypeScript + Tailwind CSS
-- **3D Rendering**: Three.js + React Three Fiber
-- **LLM**: Dust models via llama.cpp
-- **3D Generation**: Sand3D in isolated venv
-
-## Documentation
-
-- [Architecture Overview](docs/architecture.md)
-- [API Reference](docs/api.md)
-- [Model Guide](docs/models.md)
+- GitHub: https://github.com/marcoand75
+- Hub: https://marcoand75.github.io/
+- Contact: marcoand75@gmail.com
 
 ## License
 
-Apache-2.0 - see LICENSE file
+MIT — see `LICENSE`. Third-party components and model weights retain their own licenses
+(see `THIRD_PARTY_LICENSES.md`).
 
 ## Acknowledgments
 
-- Dust models: [Dust Research](https://dust-research.com)
-- Sand3D: [Sand3D](https://sand3d.org)
-- llama.cpp: [ggerganov/llama.cpp](https://github.com/ggerganov/llama.cpp)
+- Dust models — Dust Research
+- Sand3D — sand3d.org
+- llama.cpp — ggerganov/llama.cpp

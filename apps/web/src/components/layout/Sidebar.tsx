@@ -13,7 +13,7 @@ export default function Sidebar() {
 
   return (
     <aside className="flex flex-col items-center gap-4 border-r border-[var(--border)] bg-[var(--surface)] py-4">
-      <div className="text-[var(--accent)] text-lg font-bold">SF</div>
+      <img src="/icon.svg" alt="SandForge Studio" width="36" height="36" className="rounded-lg" />
       <button
         onClick={toggle}
         className="rounded p-2 hover:bg-[var(--elevated)]"

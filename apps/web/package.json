@@ -1,8 +1,13 @@
 {
-  "name": "sandforge-web",
+  "name": "sandforge-studio",
   "version": "1.0.0",
-  "description": "",
+  "description": "Local-first 3D generation studio: Dust models via llama.cpp + Sand3D. Parametric mesh from text/image, fully offline.",
   "main": "index.js",
+  "homepage": "https://marcoand75.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcoand75/sandforge-studio.git"
+  },
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
@@ -11,9 +16,9 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["3d", "generation", "local-ai", "llama.cpp", "sand3d", "parametric"],
+  "author": "Marco Andreacchio (marcoand75)",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@react-three/drei": "^10.7.9",

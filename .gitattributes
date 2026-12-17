@@ -1,0 +1,19 @@
+# Normalize line endings; keep scripts and binaries correct.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binary artifacts
+*.gguf binary
+*.glb binary
+*.bin binary
+*.safetensors binary
+*.png binary
+*.ico binary
+*.zip binary

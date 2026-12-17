@@ -1,13 +1,7 @@
 {
-  "app": {
-    "title": "SandForge Studio"
-  },
-  "common": {
-    "toggleLanguage": "Toggle language"
-  },
-  "status": {
-    "ready": "Ready"
-  },
+  "app": { "title": "SandForge Studio" },
+  "common": { "toggleLanguage": "Toggle language" },
+  "status": { "ready": "Ready" },
   "wizard": {
     "title": "Welcome to SandForge Studio",
     "description": "Let's set up your environment. This wizard will detect your hardware and download necessary models.",
@@ -23,7 +17,12 @@
     "generate": "Generate",
     "generating": "Generating..."
   },
-  "viewer": {
-    "noModel": "No model loaded"
-  }
+  "viewer": { "noModel": "No model loaded" },
+  "code": { "title": "Code", "viewOnly": "View only", "edit": "Edit" },
+  "help": {
+    "title": "Help",
+    "diagnostics": "Diagnostics",
+    "diagnosticsInfo": "System and runtime diagnostics"
+  },
+  "library": { "title": "Library", "empty": "No projects yet" }
 }

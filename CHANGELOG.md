@@ -1,38 +1,39 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented here.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versioning per [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0-alpha] - 2024-01-XX
+## [Unreleased]
 
 ### Added
-- Initial release of SandForge Studio
-- Local-first 3D generation using Dust models via llama.cpp
-- VRAM-aware sequential pipeline (8GB sweet spot)
-- Parametric model generation with smart sliders
-- Auto-repair loop for Sand3D execution errors
-- Multi-format export (GLB, OBJ, STL, USD, URDF)
-- Full i18n support (English/Italian)
-- Onboarding wizard with hardware detection
-- 3D viewer with React Three Fiber
-- Code panel with syntax highlighting
-- Project library management
-- Help & diagnostics panel
-- Desktop packaging with pywebview
-- Windows/Linux/macOS launchers
+- MIT license; third-party license notices (`THIRD_PARTY_LICENSES.md`).
+- App icon (SVG) applied to favicon, sidebar, and docs.
+- Author branding (Marco Andreacchio / marcoand75) across README, package.json.
+- Repo norms: `.gitattributes`, `.editorconfig`.
+- Models directory configurable via `MODELS_DIR`; `list_models` scans flat + nested GGUF.
+
+### Fixed
+- i18n: added missing wizard/studio keys; language toggle now calls `i18n.changeLanguage`.
+- Setup: reliable llama-server extraction via Python `zipfile`; pinned nightly build.
+
+## [0.1.0-alpha] - 2026-12-17
+
+### Added
+- Local-first 3D generation using Dust models via llama.cpp.
+- VRAM-aware sequential pipeline (eco / balanced / sweetspot).
+- Parametric generation with smart sliders; auto-repair loop.
+- Multi-format export (GLB, OBJ, STL).
+- Bilingual UI (English/Italian), onboarding wizard with hardware detection.
+- 3D viewer (React Three Fiber), code panel, project library, help/diagnostics.
+- Desktop packaging (pywebview) and Windows/Linux/macOS launchers.
 
 ### Technical
-- Backend: FastAPI + WebSocket (Python 3.11+)
-- Frontend: React + Vite + TypeScript + Tailwind CSS
-- 3D Rendering: Three.js + React Three Fiber
-- LLM: Dust models (2B/4B/9B) via llama.cpp
-- 3D Generation: Sand3D in isolated venv
+- Backend: FastAPI + WebSocket (Python 3.10+).
+- Frontend: React 19 + Vite + TypeScript + Tailwind CSS.
+- 3D: Three.js + React Three Fiber.
+- LLM: Dust models (2B/4B/9B) via llama.cpp; Sand3D in isolated venv.
 
-### Known Issues
-- Model download requires manual HuggingFace setup
-- llama-server binary needs manual placement in runtime/
-- Sand3D venv creation requires network access
-
-[0.1.0-alpha]: https://github.com/yourusername/sandforge-studio/releases/tag/v0.1.0-alpha
+[Unreleased]: https://github.com/marcoand75/sandforge-studio/compare/v0.1.0-alpha...HEAD
+[0.1.0-alpha]: https://github.com/marcoand75/sandforge-studio/releases/tag/v0.1.0-alpha

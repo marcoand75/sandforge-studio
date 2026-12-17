@@ -25,5 +25,19 @@
   },
   "viewer": {
     "noModel": "Nessun modello caricato"
+  },
+  "code": {
+    "title": "Codice",
+    "viewOnly": "Sola lettura",
+    "edit": "Modifica"
+  },
+  "help": {
+    "title": "Aiuto",
+    "diagnostics": "Diagnostica",
+    "diagnosticsInfo": "Diagnostica di sistema e runtime"
+  },
+  "library": {
+    "title": "Libreria",
+    "empty": "Nessun progetto ancora"
   }
 }
