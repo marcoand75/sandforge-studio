@@ -16,6 +16,7 @@ projects/
 dist/
 build/
 *.egg-info/
+*.tsbuildinfo
 
 # Python
 __pycache__/
