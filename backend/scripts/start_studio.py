@@ -61,9 +61,22 @@ def main():
         backend.terminate()
         sys.exit(1)
 
-    import webview
-    webview.create_window("SandForge Studio", f"http://127.0.0.1:{web_port}", width=1400, height=900)
-    webview.start()
+    url = f"http://127.0.0.1:{web_port}"
+    try:
+        import webview
+    except ImportError:
+        webview = None
+    if webview:
+        webview.create_window("SandForge Studio", url, width=1400, height=900)
+        webview.start()
+    else:
+        import webbrowser
+        webbrowser.open(url)
+        print("pywebview not installed: opened in default browser. Ctrl+C to stop.")
+        try:
+            backend.wait()
+        except KeyboardInterrupt:
+            pass
 
     backend.terminate()
     frontend.terminate()

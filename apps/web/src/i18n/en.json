@@ -2,6 +2,7 @@
   "app": { "title": "SandForge Studio" },
   "common": { "toggleLanguage": "Toggle language" },
   "status": { "ready": "Ready" },
+  "credits": { "author": "Marco Andreacchio", "license": "MIT", "source": "Source on GitHub" },
   "wizard": {
     "title": "Welcome to SandForge Studio",
     "description": "Let's set up your environment. This wizard will detect your hardware and download necessary models.",

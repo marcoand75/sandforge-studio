@@ -8,6 +8,11 @@
   "status": {
     "ready": "Pronto"
   },
+  "credits": {
+    "author": "Marco Andreacchio",
+    "license": "MIT",
+    "source": "Sorgente su GitHub"
+  },
   "wizard": {
     "title": "Benvenuto in SandForge Studio",
     "description": "Configuriamo il tuo ambiente. Questo wizard rileverà l'hardware e scaricherà i modelli necessari.",
