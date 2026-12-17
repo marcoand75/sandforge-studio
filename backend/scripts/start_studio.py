@@ -34,6 +34,31 @@ def wait_http(url: str, timeout: float) -> bool:
     return False
 
 
+def open_native_window(url: str) -> bool:
+    """Open the pywebview desktop window; blocks until it is closed."""
+    import webview
+    # WebView2 renders blank on some GPU/driver combos; disable GPU compositing.
+    os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-gpu")
+    webview.create_window("SandForge Studio", url, width=1400, height=900, min_size=(900, 600))
+    print("opening desktop window...")
+    webview.start()
+    return True
+
+
+def open_browser_app(url: str):
+    """Edge/Chrome in app-mode look like a desktop app; default browser as last resort."""
+    for name in ("msedge", "chrome"):
+        try:
+            subprocess.Popen([name, f"--app={url}"])
+            print(f"opened {name} app window; Ctrl+C to stop")
+            return
+        except OSError:
+            continue
+    import webbrowser
+    webbrowser.open(url)
+    print("opened in default browser; Ctrl+C to stop")
+
+
 def main():
     root = Path(__file__).resolve().parents[2]
     api_port = pick_port(8000)
@@ -62,17 +87,40 @@ def main():
         sys.exit(1)
 
     url = f"http://127.0.0.1:{web_port}"
-    try:
-        import webview
-    except ImportError:
-        webview = None
-    if webview:
-        webview.create_window("SandForge Studio", url, width=1400, height=900)
-        webview.start()
-    else:
-        import webbrowser
-        webbrowser.open(url)
-        print("pywebview not installed: opened in default browser. Ctrl+C to stop.")
+    print(f"SandForge Studio: backend :{api_port}, frontend :{web_port}")
+
+    # SF_OPEN=auto|webview|edge|chrome|browser chooses how the UI is shown.
+    mode = os.environ.get("SF_OPEN", "auto")
+    window_opened = False
+    if mode in ("auto", "webview"):
+        try:
+            open_native_window(url)
+            window_opened = True
+        except Exception as exc:
+            print(f"desktop window unavailable ({exc})")
+
+    if not window_opened:
+        if mode == "webview":
+            backend.terminate()
+            frontend.terminate()
+            sys.exit(1)
+        if mode != "browser":
+            names = {"edge": ("msedge",), "chrome": ("chrome",)}.get(mode, ("msedge", "chrome"))
+            for name in names:
+                try:
+                    subprocess.Popen([name, f"--app={url}"])
+                    print(f"opened {name} app window; Ctrl+C to stop")
+                    break
+                except OSError:
+                    continue
+            else:
+                import webbrowser
+                webbrowser.open(url)
+                print("opened in default browser; Ctrl+C to stop")
+        else:
+            import webbrowser
+            webbrowser.open(url)
+            print("opened in default browser; Ctrl+C to stop")
         try:
             backend.wait()
         except KeyboardInterrupt:
