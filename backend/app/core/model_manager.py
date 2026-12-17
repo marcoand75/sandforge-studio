@@ -55,16 +55,14 @@ class ModelManager:
         return local_path
     
     def list_models(self) -> list[dict]:
-        """List downloaded models."""
+        """List downloaded models (flat *.gguf or nested <id>/<quant>.gguf)."""
         models = []
-        for model_dir in self.models_dir.iterdir():
-            if model_dir.is_dir() and not model_dir.name.startswith('.'):
-                for gguf_file in model_dir.glob("*.gguf"):
-                    models.append({
-                        "id": model_dir.name,
-                        "path": str(gguf_file),
-                        "size_mb": gguf_file.stat().st_size / (1024 * 1024)
-                    })
+        for gguf_file in self.models_dir.rglob("*.gguf"):
+            models.append({
+                "id": gguf_file.parent.name,
+                "path": str(gguf_file),
+                "size_mb": gguf_file.stat().st_size / (1024 * 1024)
+            })
         return models
     
     def delete_model(self, model_id: str, quant: str):
