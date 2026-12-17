@@ -1,23 +1,42 @@
+import socket
 import subprocess
 import time
 from pathlib import Path
-from typing import AsyncIterator, Optional
+from typing import Optional
 
-try:
-    import httpx
-except ImportError:
-    httpx = None
+import httpx
+
+
+def free_port(preferred: int, tries: int = 20) -> int:
+    """First bindable port: preferred, then +1..+tries, then OS-ephemeral."""
+    for offset in range(tries):
+        candidate = preferred + offset
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", candidate))
+                return candidate
+            except OSError:
+                continue
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 class LlamaRunner:
+    """Manages the llama-server subprocess and chat completions."""
+
     def __init__(self, runtime_dir: str = "runtime", port: int = 8089):
         self.runtime_dir = Path(runtime_dir)
-        self.port = port
+        self.port = free_port(port)
         self.process: Optional[subprocess.Popen] = None
         self.binary_path = self.runtime_dir / "llama-server" / "llama-server.exe"
-    
-    def start(self, model_path: str, with_mmproj: bool = False, mmproj_path: Optional[str] = None):
-        """Start llama-server subprocess."""
+
+    @property
+    def running(self) -> bool:
+        return self.process is not None and self.process.poll() is None
+
+    def start(self, model_path: str, with_mmproj: bool = False, mmproj_path: Optional[str] = None, timeout: int = 90):
+        """Start llama-server. mmproj only when images are provided (VRAM saver)."""
         args = [
             str(self.binary_path),
             "-m", model_path,
@@ -26,39 +45,43 @@ class LlamaRunner:
             "-ngl", "99",
             "--jinja",
             "-c", "4096",
-            "--parallel", "1"
+            "--parallel", "1",
         ]
-        
         if with_mmproj and mmproj_path:
             args.extend(["--mmproj", mmproj_path])
-        
-        self.process = subprocess.Popen(
-            args,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-        
-        # Wait for server to be ready
-        self._wait_for_ready()
-    
-    def _wait_for_ready(self, timeout: int = 30):
-        """Wait for llama-server to be ready."""
+        self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._wait_for_ready(timeout)
+
+    def _wait_for_ready(self, timeout: int):
         start = time.time()
         while time.time() - start < timeout:
+            if self.process is not None and self.process.poll() is not None:
+                raise RuntimeError("llama-server exited during startup")
             try:
-                if httpx:
-                    with httpx.Client() as client:
-                        resp = client.get(f"http://127.0.0.1:{self.port}/health", timeout=1.0)
-                        if resp.status_code == 200:
-                            return
+                if httpx.get(f"http://127.0.0.1:{self.port}/health", timeout=1.0).status_code == 200:
+                    return
             except Exception:
                 pass
             time.sleep(0.5)
-        
-        raise TimeoutError("llama-server failed to start within timeout")
-    
+        self.shutdown()
+        raise TimeoutError(f"llama-server not ready within {timeout}s")
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024, temperature: float = 0.2, timeout: float = 180) -> str:
+        """Blocking chat completion; the server must be running."""
+        with httpx.Client(timeout=timeout) as client:
+            r = client.post(
+                f"http://127.0.0.1:{self.port}/v1/chat/completions",
+                json={
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                },
+            )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+
     def shutdown(self):
-        """Gracefully shutdown llama-server."""
+        """Graceful shutdown; frees VRAM. Safe to call when not running."""
         if self.process:
             self.process.terminate()
             try:
@@ -66,34 +89,3 @@ class LlamaRunner:
             except subprocess.TimeoutExpired:
                 self.process.kill()
             self.process = None
-    
-    async def generate_completion(self, prompt: str, images: Optional[list] = None) -> AsyncIterator[str]:
-        """Generate completion from llama-server."""
-        if not httpx:
-            raise RuntimeError("httpx not installed")
-        
-        messages = [{"role": "user", "content": prompt}]
-        
-        async with httpx.AsyncClient() as client:
-            async with client.stream(
-                "POST",
-                f"http://127.0.0.1:{self.port}/v1/completions",
-                json={
-                    "prompt": prompt,
-                    "stream": True,
-                    "max_tokens": 2048
-                },
-                timeout=120.0
-            ) as response:
-                async for line in response.aiter_lines():
-                    if line.startswith("data: "):
-                        data = line[6:]
-                        if data == "[DONE]":
-                            break
-                        try:
-                            import json
-                            chunk = json.loads(data)
-                            token = chunk["choices"][0]["text"]
-                            yield token
-                        except Exception:
-                            pass

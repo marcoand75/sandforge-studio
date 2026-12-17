@@ -16,7 +16,14 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit"
   },
-  "keywords": ["3d", "generation", "local-ai", "llama.cpp", "sand3d", "parametric"],
+  "keywords": [
+    "3d",
+    "generation",
+    "local-ai",
+    "llama.cpp",
+    "sand3d",
+    "parametric"
+  ],
   "author": "Marco Andreacchio (marcoand75)",
   "license": "MIT",
   "type": "module",
@@ -34,6 +41,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",

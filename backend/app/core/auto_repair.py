@@ -1,29 +1,30 @@
 from typing import Optional
+
 from app.core.llama_runner import LlamaRunner
-from app.core.sand3d_exec import Sand3DExecutor, ExecutionResult
+
+REPAIR_SYSTEM = (
+    "The Sand3D Python code below failed to run.\n"
+    "Error output:\n{error}\n\n"
+    "Reply with ONLY the corrected Python code."
+)
 
 
 class AutoRepair:
-    def __init__(self, max_retries: int = 2):
+    """Asks the LLM to fix failing Sand3D code. The caller owns the llama
+    lifecycle (start before, shutdown after) so VRAM is freed between steps."""
+
+    def __init__(self, runner: LlamaRunner, max_retries: int = 2):
+        self.runner = runner
         self.max_retries = max_retries
-        self.llama_runner = LlamaRunner()
-        self.sand3d_executor = Sand3DExecutor()
-    
-    def attempt_repair(self, code: str, error: str) -> Optional[str]:
-        """Attempt to repair Sand3D code based on error."""
-        for attempt in range(self.max_retries):
-            # Placeholder: would call LLM with error + code
-            # For now, return None (no repair)
-            pass
-        return None
-    
-    def execute_with_repair(self, code: str) -> ExecutionResult:
-        """Execute code with auto-repair on failure."""
-        result = self.sand3d_executor.execute(code)
-        
-        if not result.success:
-            repaired_code = self.attempt_repair(code, result.stderr)
-            if repaired_code:
-                return self.sand3d_executor.execute(repaired_code)
-        
-        return result
+
+    def attempt(self, code: str, error: str) -> Optional[str]:
+        """Return corrected code, or None when the repair call fails."""
+        try:
+            fixed = self.runner.complete(
+                system=REPAIR_SYSTEM.format(error=error[-1500:]),
+                user=code,
+                max_tokens=2048,
+            )
+            return fixed.strip() or None
+        except Exception:
+            return None

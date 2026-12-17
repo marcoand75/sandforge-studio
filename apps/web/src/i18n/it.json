@@ -21,15 +21,27 @@
     "title": "Genera Modello 3D",
     "promptPlaceholder": "Descrivi il tuo modello 3D...",
     "generate": "Genera",
-    "generating": "Generazione..."
+    "generating": "Generazione...",
+    "selectModel": "Modello",
+    "failed": "Generazione fallita",
+    "stages": {
+      "preflight": "Preparazione ambiente...",
+      "generate": "Generazione codice...",
+      "execute_sand3d": "Compilazione con Sand3D...",
+      "repair_1": "Riparazione automatica 1...",
+      "repair_2": "Riparazione automatica 2...",
+      "params": "Estrazione parametri...",
+      "save_project": "Salvataggio progetto..."
+    }
   },
   "viewer": {
-    "noModel": "Nessun modello caricato"
+    "noModel": "Nessun modello caricato",
+    "loading": "Caricamento modello..."
   },
   "code": {
     "title": "Codice",
-    "viewOnly": "Sola lettura",
-    "edit": "Modifica"
+    "params": "Parametri",
+    "empty": "Nessun codice ancora"
   },
   "help": {
     "title": "Aiuto",

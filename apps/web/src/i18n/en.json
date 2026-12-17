@@ -15,10 +15,21 @@
     "title": "Generate 3D Model",
     "promptPlaceholder": "Describe your 3D model...",
     "generate": "Generate",
-    "generating": "Generating..."
+    "generating": "Generating...",
+    "selectModel": "Model",
+    "failed": "Generation failed",
+    "stages": {
+      "preflight": "Preparing environment...",
+      "generate": "Generating code...",
+      "execute_sand3d": "Compiling with Sand3D...",
+      "repair_1": "Auto-repair attempt 1...",
+      "repair_2": "Auto-repair attempt 2...",
+      "params": "Extracting parameters...",
+      "save_project": "Saving project..."
+    }
   },
-  "viewer": { "noModel": "No model loaded" },
-  "code": { "title": "Code", "viewOnly": "View only", "edit": "Edit" },
+  "viewer": { "noModel": "No model loaded", "loading": "Loading model..." },
+  "code": { "title": "Code", "params": "Parameters", "empty": "No code yet" },
   "help": {
     "title": "Help",
     "diagnostics": "Diagnostics",
