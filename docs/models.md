@@ -24,3 +24,22 @@ Set `MODELS_DIR` (default `models/`) and place GGUF files there, flat or nested
 - 9B: `mradermacher/dust-research-v1-9b-GGUF`
 
 Model weights carry their own licenses; see `THIRD_PARTY_LICENSES.md`.
+
+## Image input (vision)
+
+Dust is image-text-to-text: up to 4 reference images (one photo, turntable
+views, a reference sheet, or four mesh views) or text alone. Image input needs
+the matching **mmproj** vision projector next to the GGUF in `MODELS_DIR`:
+
+| Model | mmproj file | Repo |
+|---|---|---|
+| 2b | `dust-research-v1-2b.mmproj-Q8_0.gguf` | `mradermacher/dust-research-v1-2b-GGUF` |
+| 4b | `dust-research-v1-4b.mmproj-q8_0.gguf` | `prithivMLmods/dust-research-v1-4b-GGUF` |
+| 9b | `dust-research-v1-9b.mmproj-Q8_0.gguf` | `mradermacher/dust-research-v1-9b-GGUF` |
+
+The app starts llama-server with `--mmproj` only when images are attached (VRAM
+saver) and sends them as OpenAI multimodal parts. Image generation follows the
+official Dust contract: fixed system message plus a JSON header
+(`task/lang/version/form/joints`, `form:"flat"`), then the images and optional
+text. The frontend pre-flattens uploads on white, ≤512² with sides in multiples
+of 32, per the model card.

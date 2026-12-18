@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CodePanel from '../code/CodePanel'
+import Dropzone from './Dropzone'
 import { useGenerationStore } from '../../store/generationStore'
 
 export default function Studio() {
   const { t } = useTranslation()
   const [prompt, setPrompt] = useState('')
+  const [images, setImages] = useState<string[]>([])
   const models = useGenerationStore((s) => s.models)
   const selectedModel = useGenerationStore((s) => s.selectedModel)
   const setSelectedModel = useGenerationStore((s) => s.setSelectedModel)
@@ -31,6 +33,10 @@ export default function Studio() {
         disabled={busy}
         onChange={(e) => setPrompt(e.target.value)}
       />
+      <Dropzone images={images} onChange={setImages} disabled={busy} />
+      {images.length > 0 && !models.find((m) => m.tag === selectedModel)?.has_mmproj && (
+        <p className="text-sm text-red-400">{t('studio.noMmproj')}</p>
+      )}
       <div className="flex items-center gap-3">
         <select
           aria-label={t('studio.selectModel')}
@@ -46,8 +52,8 @@ export default function Studio() {
           ))}
         </select>
         <button
-          onClick={() => generate(prompt)}
-          disabled={busy || !prompt.trim()}
+          onClick={() => generate(prompt, images)}
+          disabled={busy || (!prompt.trim() && images.length === 0)}
           className="rounded bg-[var(--accent)] px-4 py-2 text-[var(--bg)] disabled:opacity-50"
         >
           {busy ? t('studio.generating') : t('studio.generate')}

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.hardware import detect_hardware
-from app.core.pipeline import JOBS, GenerationJob, Pipeline
+from app.core.pipeline import JOBS, GenerationJob, Pipeline, find_mmproj
 
 router = APIRouter()
 _pipeline = Pipeline()
@@ -29,6 +29,7 @@ def recommended_tag() -> str:
 class GenerateRequest(BaseModel):
     prompt: str
     model: Optional[str] = None  # tag like "2b"; default = first available
+    images: Optional[list[str]] = None  # data URLs, up to 4 (Dust vision input)
 
 
 def list_dust_models() -> list:
@@ -36,6 +37,8 @@ def list_dust_models() -> list:
     rec = recommended_tag()
     out = []
     for f in sorted(models_dir.glob("dust-research-v1-*.gguf")):
+        if "mmproj" in f.name.lower():
+            continue  # vision projector, not a language model
         m = re.match(r"dust-research-v1-(\d+b)", f.name, re.I)
         tag = m.group(1).lower() if m else f.stem
         out.append({
@@ -43,6 +46,7 @@ def list_dust_models() -> list:
             "name": f.name,
             "size_mb": round(f.stat().st_size / 1048576, 1),
             "recommended": tag == rec,
+            "has_mmproj": find_mmproj(tag) is not None,
         })
     return out
 
@@ -50,15 +54,24 @@ def list_dust_models() -> list:
 @router.post("/generate")
 def generate(req: GenerateRequest):
     prompt = req.prompt.strip()
-    if not prompt:
-        raise HTTPException(422, "prompt is required")
+    if not prompt and not req.images:
+        raise HTTPException(422, "prompt or at least one image is required")
     if any(j.status in ("queued", "running") for j in JOBS.values()):
         raise HTTPException(409, "a generation is already running")
     models = list_dust_models()
     if not models:
         raise HTTPException(409, "no Dust models found; download one first")
     tag = req.model if req.model and any(m["tag"] == req.model for m in models) else models[0]["tag"]
-    job = GenerationJob(id=uuid.uuid4().hex[:12], prompt=prompt, model_tag=tag)
+    images = req.images or []
+    if images:
+        if len(images) > 4:
+            raise HTTPException(422, "at most 4 reference images")
+        for u in images:
+            if not u.startswith("data:image/"):
+                raise HTTPException(422, "images must be data: URLs")
+        if find_mmproj(tag) is None:
+            raise HTTPException(409, f"no vision projector (mmproj) for '{tag}' in {settings.models_dir}")
+    job = GenerationJob(id=uuid.uuid4().hex[:12], prompt=prompt, model_tag=tag, images=images)
     JOBS[job.id] = job
     threading.Thread(target=_pipeline.run, args=(job,), daemon=True).start()
     return {"job_id": job.id}
@@ -69,7 +82,9 @@ def get_job(job_id: str):
     job = JOBS.get(job_id)
     if job is None:
         raise HTTPException(404, "unknown job")
-    return asdict(job)
+    data = asdict(job)
+    data.pop("images", None)  # keep polls small: base64 blobs stay server-side
+    return data
 
 
 @router.get("/models")

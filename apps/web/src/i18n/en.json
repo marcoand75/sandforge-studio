@@ -19,6 +19,10 @@
     "generating": "Generating...",
     "selectModel": "Model",
     "failed": "Generation failed",
+    "addImages": "Add reference images",
+    "imagesHint": "up to 4 — photos, turntable views or reference sheets",
+    "removeImage": "Remove image",
+    "noMmproj": "Selected model has no vision projector (mmproj) — image input unavailable for it",
     "stages": {
       "preflight": "Preparing environment...",
       "generate": "Generating code...",

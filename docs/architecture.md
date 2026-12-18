@@ -17,7 +17,7 @@ Backend (FastAPI)
   │   ├─ llama_runner.py  llama-server lifecycle + completion
   │   ├─ sand3d_exec.py   Sand3D venv execution (isolated)
   │   ├─ param_parser.py  parse LLM output → parametric spec
-  │   └─ pipeline.py      orchestrator + auto-repair loop
+  │   └─ pipeline.py      orchestrator + resample retry
   └─ config.py        paths (models_dir, runtime_dir, projects_dir)
 ```
 

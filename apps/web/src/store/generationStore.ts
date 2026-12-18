@@ -15,6 +15,7 @@ export interface ModelOption {
   name: string
   size_mb: number
   recommended?: boolean
+  has_mmproj?: boolean
 }
 
 interface JobStage {
@@ -40,7 +41,7 @@ interface GenerationState {
   busy: boolean
   loadModels: () => Promise<void>
   setSelectedModel: (tag: string) => void
-  generate: (prompt: string) => Promise<void>
+  generate: (prompt: string, images?: string[]) => Promise<void>
 }
 
 export const useGenerationStore = create<GenerationState>((set, get) => ({
@@ -63,13 +64,13 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
 
   setSelectedModel: (tag) => set({ selectedModel: tag }),
 
-  generate: async (prompt) => {
+  generate: async (prompt, images) => {
     set({ busy: true, job: null })
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, model: get().selectedModel || undefined }),
+        body: JSON.stringify({ prompt, model: get().selectedModel || undefined, images: images?.length ? images : undefined }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))

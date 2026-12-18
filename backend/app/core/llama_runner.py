@@ -44,12 +44,14 @@ class LlamaRunner:
             "--host", "127.0.0.1",
             "-ngl", "99",
             "--jinja",
-            "-c", "4096",
+            "-c", "6144",
             "--parallel", "1",
         ]
         if with_mmproj and mmproj_path:
             args.extend(["--mmproj", mmproj_path])
-        self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Keep server stderr for diagnostics (OOM, bind errors); trimmed by size in practice.
+        self._log = open(self.runtime_dir / "llama-server.log", "ab")
+        self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._log)
         self._wait_for_ready(timeout)
 
     def _wait_for_ready(self, timeout: int):
@@ -66,13 +68,21 @@ class LlamaRunner:
         self.shutdown()
         raise TimeoutError(f"llama-server not ready within {timeout}s")
 
-    def complete(self, system: str, user: str, max_tokens: int = 1024, temperature: float = 0.2, timeout: float = 180) -> str:
-        """Blocking chat completion; the server must be running."""
+    def complete(self, system: str, user: str, max_tokens: int = 1024, temperature: float = 0.2, timeout: float = 180, images: Optional[list[str]] = None) -> str:
+        """Blocking chat completion; the server must be running.
+
+        images: data URLs, sent as multimodal parts; requires --mmproj at start.
+        """
+        content: object = user
+        if images:
+            content = [{"type": "text", "text": user}] + [
+                {"type": "image_url", "image_url": {"url": u}} for u in images
+            ]
         with httpx.Client(timeout=timeout) as client:
             r = client.post(
                 f"http://127.0.0.1:{self.port}/v1/chat/completions",
                 json={
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
                     "max_tokens": max_tokens,
                     "temperature": temperature,
                 },
@@ -89,3 +99,6 @@ class LlamaRunner:
             except subprocess.TimeoutExpired:
                 self.process.kill()
             self.process = None
+        if getattr(self, "_log", None):
+            self._log.close()
+            self._log = None
