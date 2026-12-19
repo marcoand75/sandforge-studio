@@ -61,6 +61,16 @@
       "presetCreative": "Creativo",
       "presetPrecise": "Preciso"
     },
+    "modelManager": {
+      "title": "Gestore Modelli",
+      "selectModel": "Seleziona Modello",
+      "load": "Carica in VRAM",
+      "unload": "Scarica dalla VRAM",
+      "loaded": "Modello caricato",
+      "unloaded": "Nessun modello caricato",
+      "noMmproj": "Questo modello non ha proiettore visivo (mmproj)",
+      "vramHint": "Il caricamento mantiene il modello in VRAM per generazione immediata. Scarica per liberare memoria GPU."
+    },
     "stages": {
       "preflight": "Preparazione ambiente...",
       "generate": "Generazione codice...",

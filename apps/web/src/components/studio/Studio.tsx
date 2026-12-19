@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import CodePanel from '../code/CodePanel'
 import Dropzone from './Dropzone'
 import SettingsPanel from './SettingsPanel'
+import ModelManager from './ModelManager'
 import { useGenerationStore } from '../../store/generationStore'
 
 export default function Studio() {
@@ -78,6 +79,7 @@ export default function Studio() {
         </button>
       </div>
       {showSettings && <SettingsPanel />}
+      <ModelManager />
       <CodePanel />
     </div>
   )

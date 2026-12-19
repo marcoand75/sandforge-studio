@@ -53,6 +53,16 @@
       "presetCreative": "Creative",
       "presetPrecise": "Precise"
     },
+    "modelManager": {
+      "title": "Model Manager",
+      "selectModel": "Select Model",
+      "load": "Load into VRAM",
+      "unload": "Unload from VRAM",
+      "loaded": "Model loaded",
+      "unloaded": "No model loaded",
+      "noMmproj": "This model has no vision projector (mmproj)",
+      "vramHint": "Loading keeps the model in VRAM for instant generation. Unload to free GPU memory."
+    },
     "stages": {
       "preflight": "Preparing environment...",
       "generate": "Generating code...",

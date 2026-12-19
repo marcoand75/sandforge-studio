@@ -48,6 +48,13 @@ class GenerateRequest(BaseModel):
     use_mmproj: Optional[bool] = None
 
 
+class ModelLoadRequest(BaseModel):
+    model: Optional[str] = None
+    use_mmproj: Optional[bool] = None
+    n_gpu_layers: Optional[int] = None
+    context_size: Optional[int] = None
+
+
 def list_dust_models() -> list:
     models_dir = Path(settings.models_dir)
     rec = recommended_tag()
@@ -127,6 +134,58 @@ def get_job(job_id: str):
 @router.get("/models")
 def get_models():
     return list_dust_models()
+
+
+@router.get("/model/status")
+def model_status():
+    """Current model loading status."""
+    runner = _pipeline.runner
+    return {
+        "loaded": runner.running,
+        "model_tag": getattr(runner, "_current_model_tag", None),
+        "port": runner.port if runner.running else None,
+    }
+
+
+@router.post("/model/load")
+def model_load(req: ModelLoadRequest):
+    """Preload a model into VRAM (start llama-server without generating)."""
+    models = list_dust_models()
+    if not models:
+        raise HTTPException(409, "no Dust models found")
+    tag = req.model if req.model and any(m["tag"] == req.model for m in models) else models[0]["tag"]
+    
+    runner = _pipeline.runner
+    if runner.running and getattr(runner, "_current_model_tag", None) == tag:
+        return {"status": "already_loaded", "model_tag": tag}
+    
+    if runner.running:
+        runner.shutdown()
+    
+    model_path = _pipeline._resolve_model(tag)
+    mmproj = find_mmproj(tag) if req.use_mmproj else None
+    base_args = _pipeline._llama_start_args(GenerationJob(
+        id="", prompt="", model_tag=tag,
+        n_gpu_layers=req.n_gpu_layers,
+        context_size=req.context_size,
+    ))
+    if mmproj:
+        base_args.extend(["--mmproj", str(mmproj)])
+    
+    runner.start_with_args(base_args)
+    runner._current_model_tag = tag
+    return {"status": "loaded", "model_tag": tag}
+
+
+@router.post("/model/unload")
+def model_unload():
+    """Unload model from VRAM (shutdown llama-server)."""
+    runner = _pipeline.runner
+    if not runner.running:
+        return {"status": "already_unloaded"}
+    runner.shutdown()
+    runner._current_model_tag = None
+    return {"status": "unloaded"}
 
 
 _FILES = {
