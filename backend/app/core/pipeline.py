@@ -17,14 +17,16 @@ SYSTEM_PROMPT = (
     "CRITICAL RULES - VIOLATION = FAILURE:\n"
     "1. FIRST LINE MUST BE: import sand3d as s3d\n"
     "2. Define top-level dimension variables (numbers, color tuples, booleans)\n"
-    "3. Build the model using s3d calls only\n"
-    "4. LAST LINE MUST BE: s3d.export(<model>, 'model.glb')\n"
-    "5. Boolean ops (cut/blend/dent/join) CONSUME inputs and return new object — export result.\n"
-    "   To keep an object for later use, pass s3d.copy(obj) into the operation.\n"
+    "3. Every s3d call that returns an object MUST be assigned to a variable\n"
+    "4. Boolean ops (cut/blend/dent/join) CONSUME inputs and return NEW object — ASSIGN IT\n"
+    "   WRONG: s3d.join(a, b)\n"
+    "   RIGHT: result = s3d.join(a, s3d.copy(b))\n"
+    "5. LAST LINE MUST BE: s3d.export(<result_variable>, 'model.glb')\n"
     "6. Example:\n"
     "import sand3d as s3d\n"
+    "W = 20; D = 20; H = 20\n"
     "body = s3d.box(\"body\", W, D, H)\n"
-    "leg = s3d.cylinder(\"leg\", dia, H)\n"
+    "leg = s3d.cylinder(\"leg\", 5, H)\n"
     "result = s3d.join(body, s3d.copy(leg))\n"
     "s3d.export(result, \"model.glb\")\n"
     "No explanations, no markdown fences, no extra text. Pure Python only."
@@ -130,11 +132,27 @@ def _ensure_export(code: str) -> str:
     if "export" in code:
         return code
     alias = "s3d" if re.search(r"as\s+s3d", code) else ("sd" if re.search(r"as\s+sd", code) else "sand3d")
-    names = re.findall(r"^([A-Za-z_]\w*)\s*=", code, re.M)
-    if names:  # flat form: export the last top-level object
-        return code + f"\n\n{alias}.export({names[-1]}, 'model.glb')\n"
+    
+    # Track the result of the last boolean operation for export
+    bool_ops = ['cut', 'blend', 'dent', 'join']
+    last_bool_result = None
+    for line in code.split('\n'):
+        for op in bool_ops:
+            # Match: var = s3d.op(...) or var = op(...)
+            pattern = rf'^([A-Za-z_]\w*)\s*=\s*(?:s3d\.)?{op}\s*\('
+            m = re.match(pattern, line)
+            if m:
+                last_bool_result = m.group(1)
+        # Also track regular assignments (fallback)
+        m = re.match(r'^([A-Za-z_]\w*)\s*=', line)
+        if m and not any(op in line for op in bool_ops):
+            last_bool_result = m.group(1)
+    
+    if last_bool_result:
+        return code + f"\n\n{alias}.export({last_bool_result}, 'model.glb')\n"
+    
     funcs = re.findall(r"^def\s+([A-Za-z_]\w*)\s*\(", code, re.M)
-    if funcs:  # parts form: first function assembles the model (Sandflow harness rule)
+    if funcs:  # parts form fallback
         return code + f"\n\n__model = {funcs[0]}()\n{alias}.export(__model, 'model.glb')\n"
     return code + f"\n\n{alias}.export(model, 'model.glb')\n"
 
@@ -225,12 +243,12 @@ class Pipeline:
         temp = temperature if temperature is not None else job.temperature or 0.2
         max_tok = max_tokens if max_tokens is not None else job.max_tokens or 2048
         
-        # Build Dust header with optional overrides
+        # Build Dust header with optional overrides - ALWAYS send header for flat enforcement
         header_dict = {
             "task": "generate",
             "lang": "sand3d",
             "version": "1.x.x",
-            "form": job.form or "flat",
+            "form": "flat",
             "joints": job.joints if job.joints is not None else False,
         }
         if job.bbox:
@@ -245,38 +263,25 @@ class Pipeline:
         repeat_penalty = job.repeat_penalty if job.repeat_penalty is not None else 1.1
         seed = job.seed if job.seed is not None else -1
         
-        if job.images:
-            parts = [header]
-            if job.prompt.strip():
-                parts.append(job.prompt.strip())
-            parts.append(FLAT_HINT)
-            if error_hint:
-                parts.append(f"PREVIOUS ERROR (fix this):\n{error_hint[-1500:]}")
-            raw = self.runner.complete(
-                system=DUST_SYSTEM,
-                user="\n\n".join(parts),
-                images=job.images,
-                max_tokens=max_tok,
-                temperature=temp,
-                top_p=top_p,
-                top_k=top_k,
-                repeat_penalty=repeat_penalty,
-                seed=seed,
-            )
-        else:
-            user_text = job.prompt
-            if error_hint:
-                user_text += f"\n\nPREVIOUS ERROR (fix this):\n{error_hint[-1500:]}"
-            raw = self.runner.complete(
-                system=SYSTEM_PROMPT,
-                user=user_text,
-                max_tokens=max_tok,
-                temperature=temp,
-                top_p=top_p,
-                top_k=top_k,
-                repeat_penalty=repeat_penalty,
-                seed=seed,
-            )
+        # Always use DUST_SYSTEM + header for consistent flat form
+        parts = [header]
+        if job.prompt.strip():
+            parts.append(job.prompt.strip())
+        parts.append(FLAT_HINT)
+        if error_hint:
+            parts.append(f"PREVIOUS ERROR (fix this):\n{error_hint[-1500:]}")
+        
+        raw = self.runner.complete(
+            system=DUST_SYSTEM,
+            user="\n\n".join(parts),
+            images=job.images,
+            max_tokens=max_tok,
+            temperature=temp,
+            top_p=top_p,
+            top_k=top_k,
+            repeat_penalty=repeat_penalty,
+            seed=seed,
+        )
         return _extract_code(raw)
 
     def _generate(self, job: GenerationJob):
