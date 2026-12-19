@@ -133,23 +133,42 @@ def _ensure_export(code: str) -> str:
         return code
     alias = "s3d" if re.search(r"as\s+s3d", code) else ("sd" if re.search(r"as\s+sd", code) else "sand3d")
     
-    # Track the result of the last boolean operation for export
+    # Track assignments to find best export target
+    # Priority: 1) boolean result, 2) assembly/union result, 3) last non-list assignment
     bool_ops = ['cut', 'blend', 'dent', 'join']
+    assembly_ops = ['assembly', 'union']
     last_bool_result = None
+    last_assembly_result = None
+    last_simple_assign = None
+    
     for line in code.split('\n'):
+        # Boolean operations (highest priority - these return single objects)
         for op in bool_ops:
-            # Match: var = s3d.op(...) or var = op(...)
             pattern = rf'^([A-Za-z_]\w*)\s*=\s*(?:s3d\.)?{op}\s*\('
             m = re.match(pattern, line)
             if m:
                 last_bool_result = m.group(1)
-        # Also track regular assignments (fallback)
+        
+        # Assembly/union operations
+        for op in assembly_ops:
+            pattern = rf'^([A-Za-z_]\w*)\s*=\s*(?:s3d\.)?{op}\s*\('
+            m = re.match(pattern, line)
+            if m:
+                last_assembly_result = m.group(1)
+        
+        # Simple assignments (skip ones with on=grid or other list-producing patterns)
         m = re.match(r'^([A-Za-z_]\w*)\s*=', line)
-        if m and not any(op in line for op in bool_ops):
-            last_bool_result = m.group(1)
+        if m:
+            var = m.group(1)
+            # Skip if line contains patterns that produce lists
+            if not any(p in line for p in ['on=s3d.grid', 'on = s3d.grid', 's3d.grid(']):
+                last_simple_assign = var
     
-    if last_bool_result:
-        return code + f"\n\n{alias}.export({last_bool_result}, 'model.glb')\n"
+    # Export priority: boolean > assembly > simple assign
+    export_var = last_bool_result or last_assembly_result or last_simple_assign
+    
+    if export_var:
+        return code + f"\n\n{alias}.export({export_var}, 'model.glb')\n"
     
     funcs = re.findall(r"^def\s+([A-Za-z_]\w*)\s*\(", code, re.M)
     if funcs:  # parts form fallback
