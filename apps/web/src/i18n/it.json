@@ -2,8 +2,10 @@
   "app": {
     "title": "SandForge Studio"
   },
-  "common": {
-    "toggleLanguage": "Cambia lingua"
+  "common": { 
+    "toggleLanguage": "Cambia lingua",
+    "settings": "Impostazioni",
+    "hide": "Nascondi"
   },
   "status": {
     "ready": "Pronto"
@@ -33,6 +35,32 @@
     "imagesHint": "fino a 4 — foto, viste multiple o schede di riferimento",
     "removeImage": "Rimuovi immagine",
     "noMmproj": "Il modello selezionato non ha proiettore visivo (mmproj) — input immagine non disponibile",
+    "settings": {
+      "title": "Impostazioni Generazione",
+      "llm": "Campionamento LLM",
+      "dust": "Contratto Dust",
+      "runtime": "Runtime Modello",
+      "temperature": "Temperatura",
+      "maxTokens": "Max Token",
+      "topP": "Top P",
+      "topK": "Top K",
+      "repeatPenalty": "Penalità Ripetizione",
+      "seed": "Seed",
+      "random": "Casuale",
+      "form": "Formato",
+      "formFlat": "Flat (albero feature CAD)",
+      "formParts": "Parts (funzioni modulari)",
+      "joints": "Giunti / Articolazioni",
+      "largestDimension": "Dimensione Maggiore",
+      "largestDimensionPlaceholder": "Opzionale: lato più lungo in mm",
+      "bbox": "Bounding Box (JSON)",
+      "nGpuLayers": "Layer GPU (-ngl)",
+      "contextSize": "Context Size (-c)",
+      "useMmproj": "Forza mmproj (proiettore visivo)",
+      "presetDefault": "Predefinito",
+      "presetCreative": "Creativo",
+      "presetPrecise": "Preciso"
+    },
     "stages": {
       "preflight": "Preparazione ambiente...",
       "generate": "Generazione codice...",

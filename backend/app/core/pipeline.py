@@ -13,17 +13,20 @@ from app.core.param_parser import extract_params
 
 
 SYSTEM_PROMPT = (
-    "You are a Sand3D code generator. Respond with ONLY valid Python code "
-    "using the sand3d library (import sand3d as s3d). Define top-level "
-    "dimension variables, build the model, then export it. Always start with "
-    "'import sand3d as s3d'.\n"
-    "Boolean ops (cut/blend/dent) CONSUME their inputs and return a new "
-    "object: export that result, never an input. Example:\n"
+    "You are a Sand3D code generator. Respond with ONLY valid Python code. "
+    "CRITICAL RULES - VIOLATION = FAILURE:\n"
+    "1. FIRST LINE MUST BE: import sand3d as s3d\n"
+    "2. Define top-level dimension variables (numbers, color tuples, booleans)\n"
+    "3. Build the model using s3d calls only\n"
+    "4. LAST LINE MUST BE: s3d.export(<model>, 'model.glb')\n"
+    "5. Boolean ops (cut/blend/dent) CONSUME inputs and return new object — export result.\n"
+    "6. Example:\n"
+    "import sand3d as s3d\n"
     "body = s3d.box(\"body\", W, D, H)\n"
     "tool = s3d.cylinder(\"tool\", dia, H * 3)\n"
     "result = s3d.cut(body, tool)\n"
     "s3d.export(result, \"model.glb\")\n"
-    "No explanations, no markdown fences."
+    "No explanations, no markdown fences, no extra text. Pure Python only."
 )
 REPAIR_PROMPT = (
     "Fix this Sand3D Python code so it runs without errors. Respond with ONLY "
@@ -71,6 +74,22 @@ class GenerationJob:
     params: list = field(default_factory=list)
     glb_url: Optional[str] = None
     error: Optional[str] = None
+    # LLM sampling
+    temperature: Optional[float] = None
+    max_tokens: Optional[int] = None
+    top_p: Optional[float] = None
+    top_k: Optional[int] = None
+    repeat_penalty: Optional[float] = None
+    seed: Optional[int] = None
+    # Dust contract
+    form: Optional[str] = None
+    joints: Optional[bool] = None
+    bbox: Optional[dict] = None
+    largest_dimension: Optional[float] = None
+    # Model runtime
+    n_gpu_layers: Optional[int] = None
+    context_size: Optional[int] = None
+    use_mmproj: Optional[bool] = None
 
 
 JOBS: dict = {}
@@ -130,12 +149,19 @@ class Pipeline:
     def _preflight(self, job: GenerationJob):
         self._stage(job, "preflight")
         detect_hardware()
-        model = self._resolve_model(job.model_tag)
-        mmproj = find_mmproj(job.model_tag) if job.images else None
-        if job.images and mmproj is None:
-            raise FileNotFoundError(f"no mmproj for '{job.model_tag}' in {settings.models_dir}")
-        # mmproj only with images (VRAM saver)
-        self.runner.start(str(model), with_mmproj=mmproj is not None, mmproj_path=str(mmproj) if mmproj else None)
+        # Build llama args from job parameters
+        base_args = self._llama_start_args(job)
+        
+        # mmproj handling
+        use_mmproj = job.use_mmproj if job.use_mmproj is not None else bool(job.images)
+        if use_mmproj:
+            mmproj = find_mmproj(job.model_tag)
+            if mmproj is None:
+                raise FileNotFoundError(f"no mmproj for '{job.model_tag}' in {settings.models_dir}")
+            base_args.extend(["--mmproj", str(mmproj)])
+        
+        # Pass full args to runner
+        self.runner.start_with_args(base_args)
         self._done(job, "preflight")
 
     def _resolve_model(self, tag: str) -> Path:
@@ -147,16 +173,79 @@ class Pipeline:
             raise FileNotFoundError(f"no Dust model '{tag}' in {settings.models_dir}")
         return hits[0]
 
-    def _generate_code(self, job: GenerationJob, temperature: float = 0.2, max_tokens: int = 2048) -> str:
+    def _llama_start_args(self, job: GenerationJob) -> list:
+        """Build llama-server CLI args from job parameters."""
+        model = self._resolve_model(job.model_tag)
+        args = [
+            str(self.runner.binary_path),
+            "-m", str(model),
+            "--port", str(self.runner.port),
+            "--host", "127.0.0.1",
+            "--jinja",
+            "--parallel", "1",
+        ]
+        if job.n_gpu_layers is not None:
+            args.extend(["-ngl", str(job.n_gpu_layers)])
+        else:
+            args.extend(["-ngl", "99"])
+        if job.context_size is not None:
+            args.extend(["-c", str(job.context_size)])
+        else:
+            args.extend(["-c", "6144"])
+        return args
+
+    def _generate_code(self, job: GenerationJob, temperature: Optional[float] = None, max_tokens: Optional[int] = None) -> str:
         """One Dust completion under the official contract (images ride as parts)."""
+        temp = temperature if temperature is not None else job.temperature or 0.2
+        max_tok = max_tokens if max_tokens is not None else job.max_tokens or 2048
+        
+        # Build Dust header with optional overrides
+        header_dict = {
+            "task": "generate",
+            "lang": "sand3d",
+            "version": "1.x.x",
+            "form": job.form or "flat",
+            "joints": job.joints if job.joints is not None else False,
+        }
+        if job.bbox:
+            header_dict["bbox"] = job.bbox
+        if job.largest_dimension:
+            header_dict["largest_dimension"] = job.largest_dimension
+        header = json.dumps(header_dict, separators=(",", ":"))
+        
+        # Gather all sampling params
+        top_p = job.top_p if job.top_p is not None else 1.0
+        top_k = job.top_k if job.top_k is not None else 40
+        repeat_penalty = job.repeat_penalty if job.repeat_penalty is not None else 1.1
+        seed = job.seed if job.seed is not None else -1
+        
         if job.images:
-            parts = [DUST_HEADER]
+            parts = [header]
             if job.prompt.strip():
                 parts.append(job.prompt.strip())
             parts.append(FLAT_HINT)
-            raw = self.runner.complete(system=DUST_SYSTEM, user="\n\n".join(parts), images=job.images, max_tokens=max_tokens, temperature=temperature)
+            raw = self.runner.complete(
+                system=DUST_SYSTEM,
+                user="\n\n".join(parts),
+                images=job.images,
+                max_tokens=max_tok,
+                temperature=temp,
+                top_p=top_p,
+                top_k=top_k,
+                repeat_penalty=repeat_penalty,
+                seed=seed,
+            )
         else:
-            raw = self.runner.complete(system=SYSTEM_PROMPT, user=job.prompt, max_tokens=max_tokens, temperature=temperature)
+            raw = self.runner.complete(
+                system=SYSTEM_PROMPT,
+                user=job.prompt,
+                max_tokens=max_tok,
+                temperature=temp,
+                top_p=top_p,
+                top_k=top_k,
+                repeat_penalty=repeat_penalty,
+                seed=seed,
+            )
         return _extract_code(raw)
 
     def _generate(self, job: GenerationJob):

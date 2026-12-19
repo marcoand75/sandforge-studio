@@ -18,6 +18,25 @@ export interface ModelOption {
   has_mmproj?: boolean
 }
 
+export interface GenerationSettings {
+  // LLM sampling
+  temperature?: number
+  max_tokens?: number
+  top_p?: number
+  top_k?: number
+  repeat_penalty?: number
+  seed?: number
+  // Dust contract
+  form?: 'flat' | 'parts'
+  joints?: boolean
+  bbox?: { min: number[]; max: number[] }
+  largest_dimension?: number
+  // Model runtime
+  n_gpu_layers?: number
+  context_size?: number
+  use_mmproj?: boolean
+}
+
 interface JobStage {
   name: string
   status: 'running' | 'complete' | 'failed'
@@ -41,7 +60,9 @@ interface GenerationState {
   busy: boolean
   loadModels: () => Promise<void>
   setSelectedModel: (tag: string) => void
-  generate: (prompt: string, images?: string[]) => Promise<void>
+  generate: (prompt: string, images?: string[], settings?: GenerationSettings) => Promise<void>
+  setSettings: (settings: GenerationSettings) => void
+  settings: GenerationSettings
 }
 
 export const useGenerationStore = create<GenerationState>((set, get) => ({
@@ -64,13 +85,40 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
 
   setSelectedModel: (tag) => set({ selectedModel: tag }),
 
-  generate: async (prompt, images) => {
+  setSettings: (settings) => set((state) => ({ settings: { ...state.settings, ...settings } })),
+
+  settings: {
+    temperature: 0.2,
+    max_tokens: 2048,
+    top_p: 0.95,
+    top_k: 40,
+    repeat_penalty: 1.1,
+    seed: -1,
+    form: 'flat',
+    joints: false,
+    n_gpu_layers: 99,
+    context_size: 6144,
+    use_mmproj: false,
+  },
+
+  generate: async (prompt, images, settings) => {
     set({ busy: true, job: null })
+    const basePayload = { 
+      prompt, 
+      model: get().selectedModel || undefined, 
+      images: images?.length ? images : undefined,
+      ...get().settings,
+      ...settings,
+    }
+    // Clean undefined values
+    const payload = Object.fromEntries(
+      Object.entries(basePayload).filter(([, v]) => v !== undefined)
+    )
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, model: get().selectedModel || undefined, images: images?.length ? images : undefined }),
+        body: JSON.stringify(payload),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))

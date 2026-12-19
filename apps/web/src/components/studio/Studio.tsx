@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CodePanel from '../code/CodePanel'
 import Dropzone from './Dropzone'
+import SettingsPanel from './SettingsPanel'
 import { useGenerationStore } from '../../store/generationStore'
 
 export default function Studio() {
   const { t } = useTranslation()
   const [prompt, setPrompt] = useState('')
   const [images, setImages] = useState<string[]>([])
+  const [showSettings, setShowSettings] = useState(false)
   const models = useGenerationStore((s) => s.models)
   const selectedModel = useGenerationStore((s) => s.selectedModel)
   const setSelectedModel = useGenerationStore((s) => s.setSelectedModel)
@@ -67,6 +69,15 @@ export default function Studio() {
           {t('studio.failed')}: {job.error}
         </p>
       )}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => setShowSettings(!showSettings)}
+          className="text-sm text-[var(--cyan)] hover:underline"
+        >
+          {showSettings ? t('common.hide') : t('common.settings')} {t('studio.settings.title')}
+        </button>
+      </div>
+      {showSettings && <SettingsPanel />}
       <CodePanel />
     </div>
   )

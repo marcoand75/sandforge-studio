@@ -1,6 +1,10 @@
 {
   "app": { "title": "SandForge Studio" },
-  "common": { "toggleLanguage": "Toggle language" },
+  "common": { 
+    "toggleLanguage": "Toggle language",
+    "settings": "Settings",
+    "hide": "Hide"
+  },
   "status": { "ready": "Ready" },
   "credits": { "author": "Marco Andreacchio", "license": "MIT", "source": "Source on GitHub" },
   "wizard": {
@@ -23,6 +27,32 @@
     "imagesHint": "up to 4 — photos, turntable views or reference sheets",
     "removeImage": "Remove image",
     "noMmproj": "Selected model has no vision projector (mmproj) — image input unavailable for it",
+    "settings": {
+      "title": "Generation Settings",
+      "llm": "LLM Sampling",
+      "dust": "Dust Contract",
+      "runtime": "Model Runtime",
+      "temperature": "Temperature",
+      "maxTokens": "Max Tokens",
+      "topP": "Top P",
+      "topK": "Top K",
+      "repeatPenalty": "Repeat Penalty",
+      "seed": "Seed",
+      "random": "Random",
+      "form": "Form",
+      "formFlat": "Flat (CAD feature tree)",
+      "formParts": "Parts (modular functions)",
+      "joints": "Joints / Articulations",
+      "largestDimension": "Largest Dimension",
+      "largestDimensionPlaceholder": "Optional: longest side in mm",
+      "bbox": "Bounding Box (JSON)",
+      "nGpuLayers": "GPU Layers (-ngl)",
+      "contextSize": "Context Size (-c)",
+      "useMmproj": "Force mmproj (vision projector)",
+      "presetDefault": "Default",
+      "presetCreative": "Creative",
+      "presetPrecise": "Precise"
+    },
     "stages": {
       "preflight": "Preparing environment...",
       "generate": "Generating code...",

@@ -54,6 +54,13 @@ class LlamaRunner:
         self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._log)
         self._wait_for_ready(timeout)
 
+    def start_with_args(self, args: list, timeout: int = 90):
+        """Start llama-server with fully custom arguments."""
+        # Keep server stderr for diagnostics
+        self._log = open(self.runtime_dir / "llama-server.log", "ab")
+        self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=self._log)
+        self._wait_for_ready(timeout)
+
     def _wait_for_ready(self, timeout: int):
         start = time.time()
         while time.time() - start < timeout:
@@ -68,7 +75,7 @@ class LlamaRunner:
         self.shutdown()
         raise TimeoutError(f"llama-server not ready within {timeout}s")
 
-    def complete(self, system: str, user: str, max_tokens: int = 1024, temperature: float = 0.2, timeout: float = 180, images: Optional[list[str]] = None) -> str:
+    def complete(self, system: str, user: str, max_tokens: int = 1024, temperature: float = 0.2, timeout: float = 180, images: Optional[list[str]] = None, top_p: float = 1.0, top_k: int = 40, repeat_penalty: float = 1.1, seed: int = -1) -> str:
         """Blocking chat completion; the server must be running.
 
         images: data URLs, sent as multimodal parts; requires --mmproj at start.
@@ -78,14 +85,20 @@ class LlamaRunner:
             content = [{"type": "text", "text": user}] + [
                 {"type": "image_url", "image_url": {"url": u}} for u in images
             ]
+        payload: dict = {
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "top_p": top_p,
+            "top_k": top_k,
+            "repeat_penalty": repeat_penalty,
+        }
+        if seed != -1:
+            payload["seed"] = seed
         with httpx.Client(timeout=timeout) as client:
             r = client.post(
                 f"http://127.0.0.1:{self.port}/v1/chat/completions",
-                json={
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
-                    "max_tokens": max_tokens,
-                    "temperature": temperature,
-                },
+                json=payload,
             )
             r.raise_for_status()
             return r.json()["choices"][0]["message"]["content"]

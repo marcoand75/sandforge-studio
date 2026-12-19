@@ -30,6 +30,22 @@ class GenerateRequest(BaseModel):
     prompt: str
     model: Optional[str] = None  # tag like "2b"; default = first available
     images: Optional[list[str]] = None  # data URLs, up to 4 (Dust vision input)
+    # LLM sampling
+    temperature: Optional[float] = None
+    max_tokens: Optional[int] = None
+    top_p: Optional[float] = None
+    top_k: Optional[int] = None
+    repeat_penalty: Optional[float] = None
+    seed: Optional[int] = None
+    # Dust contract
+    form: Optional[str] = None  # "flat" | "parts"
+    joints: Optional[bool] = None
+    bbox: Optional[dict] = None  # {"min":[x,y,z],"max":[x,y,z]}
+    largest_dimension: Optional[float] = None
+    # Model runtime
+    n_gpu_layers: Optional[int] = None
+    context_size: Optional[int] = None
+    use_mmproj: Optional[bool] = None
 
 
 def list_dust_models() -> list:
@@ -69,9 +85,30 @@ def generate(req: GenerateRequest):
         for u in images:
             if not u.startswith("data:image/"):
                 raise HTTPException(422, "images must be data: URLs")
-        if find_mmproj(tag) is None:
+        if find_mmproj(tag) is None and (req.use_mmproj is None or req.use_mmproj):
             raise HTTPException(409, f"no vision projector (mmproj) for '{tag}' in {settings.models_dir}")
-    job = GenerationJob(id=uuid.uuid4().hex[:12], prompt=prompt, model_tag=tag, images=images)
+    job = GenerationJob(
+        id=uuid.uuid4().hex[:12],
+        prompt=prompt,
+        model_tag=tag,
+        images=images,
+        # LLM sampling
+        temperature=req.temperature,
+        max_tokens=req.max_tokens,
+        top_p=req.top_p,
+        top_k=req.top_k,
+        repeat_penalty=req.repeat_penalty,
+        seed=req.seed,
+        # Dust contract
+        form=req.form,
+        joints=req.joints,
+        bbox=req.bbox,
+        largest_dimension=req.largest_dimension,
+        # Model runtime
+        n_gpu_layers=req.n_gpu_layers,
+        context_size=req.context_size,
+        use_mmproj=req.use_mmproj,
+    )
     JOBS[job.id] = job
     threading.Thread(target=_pipeline.run, args=(job,), daemon=True).start()
     return {"job_id": job.id}
