@@ -69,7 +69,11 @@
       "loaded": "Modello caricato",
       "unloaded": "Nessun modello caricato",
       "noMmproj": "Questo modello non ha proiettore visivo (mmproj)",
-      "vramHint": "Il caricamento mantiene il modello in VRAM per generazione immediata. Scarica per liberare memoria GPU."
+      "vramHint": "Il caricamento mantiene il modello in VRAM per generazione immediata. Scarica per liberare memoria GPU.",
+      "textCap": "Generazione Testo",
+      "imageCap": "Input Immagine",
+      "yes": "Sì",
+      "no": "No"
     },
     "stages": {
       "preflight": "Preparazione ambiente...",

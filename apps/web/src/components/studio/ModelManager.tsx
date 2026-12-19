@@ -69,6 +69,27 @@ export default function ModelManager() {
 
   const currentModel = models.find((m) => m.tag === selectedModel)
 
+  // Model capability info
+  const modelCapabilities: Record<string, { text: string[]; image: boolean; notes: string }> = {
+    '2b': {
+      text: ['Simple primitives (cubes, cylinders)', 'Basic boolean operations'],
+      image: false,
+      notes: 'Limited to simple geometry. Fails on complex operations (revolve, bolts, image-to-3D).'
+    },
+    '4b': {
+      text: ['All CAD operations', 'Complex bolts, threads, assemblies'],
+      image: true,
+      notes: 'Balanced quality/speed. Best for most use cases. Recommended for images.'
+    },
+    '9b': {
+      text: ['Maximum quality', 'Complex organic shapes, fine details'],
+      image: true,
+      notes: 'Highest quality. Slower. Best for final production models.'
+    }
+  }
+
+  const caps = modelCapabilities[selectedModel] || { text: [], image: false, notes: '' }
+
   return (
     <div className="space-y-3 p-4 border border-[var(--border)] rounded-lg bg-[var(--surface)]">
       <h3 className="text-lg font-semibold">{t('studio.modelManager.title')}</h3>
@@ -90,6 +111,23 @@ export default function ModelManager() {
         {currentModel && !currentModel.has_mmproj && (
           <p className="text-xs text-yellow-400">{t('studio.modelManager.noMmproj')}</p>
         )}
+      </div>
+
+      {/* Capability Info */}
+      <div className="p-3 rounded bg-[var(--bg)] border border-[var(--border)]">
+        <p className="text-xs text-[var(--muted)] mb-2">{caps.notes}</p>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <span className="font-medium text-[var(--cyan)]">{t('studio.modelManager.textCap')}</span>
+            <ul className="ml-4 list-disc space-y-1">
+              {caps.text.map((txt, i) => <li key={i}>{txt}</li>)}
+            </ul>
+          </div>
+          <div>
+            <span className="font-medium text-[var(--cyan)]">{t('studio.modelManager.imageCap')}</span>
+            <p className="ml-4">{caps.image ? t('studio.modelManager.yes') : t('studio.model.modelManager.no')}</p>
+          </div>
+        </div>
       </div>
 
       {/* Status */}

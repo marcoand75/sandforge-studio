@@ -61,7 +61,11 @@
       "loaded": "Model loaded",
       "unloaded": "No model loaded",
       "noMmproj": "This model has no vision projector (mmproj)",
-      "vramHint": "Loading keeps the model in VRAM for instant generation. Unload to free GPU memory."
+      "vramHint": "Loading keeps the model in VRAM for instant generation. Unload to free GPU memory.",
+      "textCap": "Text Generation",
+      "imageCap": "Image Input",
+      "yes": "Yes",
+      "no": "No"
     },
     "stages": {
       "preflight": "Preparing environment...",

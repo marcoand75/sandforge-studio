@@ -104,23 +104,29 @@ def _extract_code(text: str) -> str:
 
 
 def _fix_boolean_consumption(code: str) -> str:
-    """Fix Sand3D boolean consumption: wrap 2nd arg with s3d.copy() for ALL boolean ops.
+    """Fix Sand3D boolean consumption: wrap ALL tool args (2nd+) with s3d.copy().
     
-    Sand3D boolean ops (cut, blend, dent, join) CONSUME their tool (2nd) input.
-    Safest approach: ALWAYS wrap the tool argument with s3d.copy() since we can't
-    reliably track variable liveness. Pattern: op(target, tool) -> op(target, s3d.copy(tool))
+    Sand3D boolean ops (cut, blend, dent, join) CONSUME their tool inputs (2nd, 3rd, ...).
+    cut/blend/dent: 2 args (target, tool)
+    join: N args (target, tool1, tool2, ...) - ALL tools consumed
     """
     lines = code.split('\n')
     bool_ops = ['cut', 'blend', 'dent', 'join']
     
     for i, line in enumerate(lines):
         for op in bool_ops:
-            # Match op(target, tool) or s3d.op(target, tool) - replace 2nd arg
-            # Handle: op(name1, name2) -> op(name1, s3d.copy(name2))
-            pattern = rf'({re.escape(op)}\s*\(\s*[A-Za-z_]\w*\s*,\s*)([A-Za-z_]\w*)(\s*[),])'
-            def repl(m):
+            # Match op(arg1, arg2, arg3, ...) - wrap all args after the first
+            pattern = rf'({re.escape(op)}\s*\()\s*([A-Za-z_]\w*)'
+            def first_arg_repl(m):
+                return f'{m.group(1)}{m.group(2)}'
+            line = re.sub(pattern, first_arg_repl, line)
+            
+            # Now wrap remaining args: , arg -> , s3d.copy(arg)
+            pattern = rf'(,\s*)([A-Za-z_]\w*)(\s*[),])'
+            def tool_repl(m):
                 return f'{m.group(1)}s3d.copy({m.group(2)}){m.group(3)}'
-            lines[i] = re.sub(pattern, repl, line)
+            line = re.sub(pattern, tool_repl, line)
+            lines[i] = line
     
     return '\n'.join(lines)
 
@@ -170,9 +176,21 @@ def _ensure_export(code: str) -> str:
     if export_var:
         return code + f"\n\n{alias}.export({export_var}, 'model.glb')\n"
     
-    funcs = re.findall(r"^def\s+([A-Za-z_]\w*)\s*\(", code, re.M)
-    if funcs:  # parts form fallback
-        return code + f"\n\n__model = {funcs[0]}()\n{alias}.export(__model, 'model.glb')\n"
+    funcs = re.findall(r"^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)", code, re.M)
+    if funcs:  # parts form fallback - check if first function has required args
+        func_name, func_args = funcs[0]
+        # Check if function has required positional args (no defaults)
+        has_required_args = False
+        if func_args.strip():
+            for arg in func_args.split(','):
+                arg = arg.strip()
+                if arg and '=' not in arg and not arg.startswith('*'):
+                    has_required_args = True
+                    break
+        if not has_required_args:
+            return code + f"\n\n__model = {func_name}()\n{alias}.export(__model, 'model.glb')\n"
+        # Function has required args - skip parts fallback, use last assignment instead
+        # Fall through to default export
     return code + f"\n\n{alias}.export(model, 'model.glb')\n"
 
 
