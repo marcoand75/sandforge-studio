@@ -18,6 +18,13 @@ export interface ModelOption {
   has_mmproj?: boolean
 }
 
+export interface HardwareInfo {
+  gpu_name: string
+  vram_gb: number
+  profile: string
+  recommended_model: string
+}
+
 export interface GenerationSettings {
   // LLM sampling
   temperature?: number
@@ -58,7 +65,9 @@ interface GenerationState {
   selectedModel: string
   job: JobSnapshot | null
   busy: boolean
+  hardware: HardwareInfo | null
   loadModels: () => Promise<void>
+  loadHardware: () => Promise<void>
   setSelectedModel: (tag: string) => void
   generate: (prompt: string, images?: string[], settings?: GenerationSettings) => Promise<void>
   setSettings: (settings: GenerationSettings) => void
@@ -87,6 +96,17 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
 
   setSettings: (settings) => set((state) => ({ settings: { ...state.settings, ...settings } })),
 
+  loadHardware: async () => {
+    try {
+      const res = await fetch('/api/hardware')
+      if (!res.ok) return
+      const hardware: HardwareInfo = await res.json()
+      set({ hardware })
+    } catch {
+      /* backend offline */
+    }
+  },
+
   settings: {
     temperature: 0.2,
     max_tokens: 2048,
@@ -100,6 +120,8 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
     context_size: 6144,
     use_mmproj: false,
   },
+
+  hardware: null,
 
   generate: async (prompt, images, settings) => {
     set({ busy: true, job: null })

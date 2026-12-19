@@ -7,14 +7,46 @@
   },
   "status": { "ready": "Ready" },
   "credits": { "author": "Marco Andreacchio", "license": "MIT", "source": "Source on GitHub" },
+  "common": { 
+    "toggleLanguage": "Toggle language",
+    "settings": "Settings",
+    "hide": "Hide",
+    "loading": "Loading...",
+    "back": "Back"
+  },
   "wizard": {
     "title": "Welcome to SandForge Studio",
-    "description": "Let's set up your environment. This wizard will detect your hardware and download necessary models.",
+    "welcome": "Welcome to SandForge Studio",
+    "welcomeDesc": "Local-first 3D generation with Dust models. Let's verify your system is ready.",
+    "steps": "Setup Steps",
+    "step1": "Detect GPU & VRAM",
+    "step2": "Verify Models",
+    "step3": "Ready to Generate",
+    "startDetection": "Detect Hardware",
+    "hardwareDetected": "Hardware Detected",
+    "gpu": "GPU",
+    "vram": "VRAM",
+    "profile": "Profile",
+    "recommended": "Recommended",
+    "hardwareError": "Failed to detect hardware. Check backend connection.",
+    "checkModels": "Check Models",
+    "modelsFound": "Models Found",
+    "modelsError": "Failed to load models list.",
+    "noModels": "No Dust models found in models directory.",
+    "noModelsTitle": "No Models Found",
+    "noModelsDesc": "SandForge Studio needs Dust GGUF models to generate 3D models.",
+    "downloadManual": "Download models manually:",
+    "downloadCmd": "Place .gguf files in your MODELS_DIR:\nM:/ComfyUI_windows_portable/ComfyUI/models/unet/\n\nRequired files:\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf  \n• dust-research-v1-9b.Q4_K_M.gguf\n\nAnd mmproj files:\n• dust-research-v1-2b.mmproj-Q8_0.gguf\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
+    "retryCheck": "Retry Check",
+    "complete": "Start Generating",
     "next": "Next",
-    "hardwareDetection": "Detecting your hardware...",
-    "downloadModels": "Downloading required models...",
-    "testGeneration": "Running a test generation...",
-    "complete": "Complete Setup"
+    "profile": {
+      "eco": "Eco (2B)",
+      "balanced": "Balanced (4B)",
+      "sweetspot": "Sweet Spot (9B)",
+      "quality": "Quality (9B)",
+      "studio": "Studio (9B)"
+    }
   },
   "studio": {
     "title": "Generate 3D Model",
@@ -51,7 +83,11 @@
       "useMmproj": "Force mmproj (vision projector)",
       "presetDefault": "Default",
       "presetCreative": "Creative",
-      "presetPrecise": "Precise"
+      "presetPrecise": "Precise",
+      "instructions": "Adjust generation parameters. Use presets for common workflows. Most users only need Temperature and Max Tokens.",
+      "llmHint": "Temperature controls creativity (0.1=precise, 0.7=creative). Max Tokens limits output length. Top P/K fine-tune sampling diversity.",
+      "dustHint": "Flat = single feature tree (reliable). Parts = modular functions (for complex assemblies). Joints = enable articulations.",
+      "runtimeHint": "GPU Layers: how many layers on GPU (99=all). Context Size: token window. mmproj: enable vision for image input."
     },
     "modelManager": {
       "title": "Model Manager",

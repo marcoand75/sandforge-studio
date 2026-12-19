@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.hardware import detect_hardware
 from app.core.pipeline import JOBS, GenerationJob, Pipeline, find_mmproj
+from app.core.config import PROFILE_TAGS
 
 router = APIRouter()
 _pipeline = Pipeline()
@@ -21,9 +22,9 @@ PROFILE_TAGS = {"eco": "2b", "balanced": "4b", "sweetspot": "9b", "quality": "9b
 
 def recommended_tag() -> str:
     try:
-        return PROFILE_TAGS.get(detect_hardware().name, "")
+        return PROFILE_TAGS.get(detect_hardware().name, "4b")
     except Exception:
-        return ""
+        return "4b"
 
 
 class GenerateRequest(BaseModel):
@@ -134,6 +135,18 @@ def get_job(job_id: str):
 @router.get("/models")
 def get_models():
     return list_dust_models()
+
+
+@router.get("/hardware")
+def get_hardware():
+    """Get hardware detection info."""
+    hw = detect_hardware()
+    return {
+        "gpu_name": hw.gpu_name,
+        "vram_gb": round(hw.vram_gb, 1),
+        "profile": hw.name,
+        "recommended_model": PROFILE_TAGS.get(hw.name, "4b"),
+    }
 
 
 @router.get("/model/status")

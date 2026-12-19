@@ -140,12 +140,13 @@ def _ensure_export(code: str) -> str:
     alias = "s3d" if re.search(r"as\s+s3d", code) else ("sd" if re.search(r"as\s+sd", code) else "sand3d")
     
     # Track assignments to find best export target
-    # Priority: 1) boolean result, 2) assembly/union result, 3) last non-list assignment
+    # Priority: 1) boolean result, 2) assembly/union result, 3) last non-list assignment, 4) last standalone s3d call
     bool_ops = ['cut', 'blend', 'dent', 'join']
     assembly_ops = ['assembly', 'union']
     last_bool_result = None
     last_assembly_result = None
     last_simple_assign = None
+    last_s3d_call = None
     
     for line in code.split('\n'):
         # Boolean operations (highest priority - these return single objects)
@@ -169,6 +170,26 @@ def _ensure_export(code: str) -> str:
             # Skip if line contains patterns that produce lists
             if not any(p in line for p in ['on=s3d.grid', 'on = s3d.grid', 's3d.grid(']):
                 last_simple_assign = var
+        
+        # Standalone s3d calls (e.g., s3d.box(...) without assignment) - track last one
+        m = re.match(r'^(?:s3d\.)?([a-z_]\w*)\s*\(', line.strip())
+        if m and m.group(1) in ['box', 'cylinder', 'cone', 'sphere', 'extrude', 'loft', 'revolve', 'spline', 'at', 'transform', 'fillet', 'chamfer', 'material', 'wire', 'grid', 'assembly', 'union', 'cut', 'blend', 'dent', 'join']:
+            # Only track if not already assigned
+            if not re.match(r'^[A-Za-z_]\w*\s*=', line):
+                last_s3d_call = m.group(1)
+    
+    # If we have standalone s3d call, wrap it with assignment and export
+    if last_s3d_call and not (last_bool_result or last_assembly_result or last_simple_assign):
+        # Find the line and wrap it
+        lines = code.split('\n')
+        for i, line in enumerate(lines):
+            if f'{last_s3d_call}(' in line and not line.strip().startswith('s3d.export'):
+                m = re.match(r'^\s*(?:s3d\.)?([a-z_]\w*)\s*\(', line.strip())
+                if m and m.group(1) == last_s3d_call and not re.match(r'^\s*[A-Za-z_]\w*\s*=', line):
+                    lines[i] = f'__model = {line.strip()}'
+                    break
+        code = '\n'.join(lines)
+        return code + f"\n\n{alias}.export(__model, 'model.glb')\n"
     
     # Export priority: boolean > assembly > simple assign
     export_var = last_bool_result or last_assembly_result or last_simple_assign
@@ -189,8 +210,8 @@ def _ensure_export(code: str) -> str:
                     break
         if not has_required_args:
             return code + f"\n\n__model = {func_name}()\n{alias}.export(__model, 'model.glb')\n"
-        # Function has required args - skip parts fallback, use last assignment instead
-        # Fall through to default export
+        # Function has required args - don't add fallback (model should handle export)
+        return code
     return code + f"\n\n{alias}.export(model, 'model.glb')\n"
 
 

@@ -15,14 +15,46 @@
     "license": "MIT",
     "source": "Sorgente su GitHub"
   },
+  "common": { 
+    "toggleLanguage": "Cambia lingua",
+    "settings": "Impostazioni",
+    "hide": "Nascondi",
+    "loading": "Caricamento...",
+    "back": "Indietro"
+  },
   "wizard": {
     "title": "Benvenuto in SandForge Studio",
-    "description": "Configuriamo il tuo ambiente. Questo wizard rileverà l'hardware e scaricherà i modelli necessari.",
+    "welcome": "Benvenuto in SandForge Studio",
+    "welcomeDesc": "Generazione 3D local-first con modelli Dust. Verifichiamo che il sistema sia pronto.",
+    "steps": "Passaggi Setup",
+    "step1": "Rileva GPU e VRAM",
+    "step2": "Verifica Modelli",
+    "step3": "Pronto per Generare",
+    "startDetection": "Rileva Hardware",
+    "hardwareDetected": "Hardware Rilevato",
+    "gpu": "GPU",
+    "vram": "VRAM",
+    "profile": "Profilo",
+    "recommended": "Consigliato",
+    "hardwareError": "Impossibile rilevare l'hardware. Controlla la connessione al backend.",
+    "checkModels": "Verifica Modelli",
+    "modelsFound": "Modelli Trovati",
+    "modelsError": "Impossibile caricare la lista modelli.",
+    "noModels": "Nessun modello Dust trovato nella directory modelli.",
+    "noModelsTitle": "Nessun Modello Trovato",
+    "noModelsDesc": "SandForge Studio richiede modelli Dust GGUF per generare modelli 3D.",
+    "downloadManual": "Scarica i modelli manualmente:",
+    "downloadCmd": "Posiziona i file .gguf nella tua MODELS_DIR:\nM:/ComfyUI_windows_portable/ComfyUI/models/unet/\n\nFile richiesti:\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf  \n• dust-research-v1-9b.Q4_K_M.gguf\n\nE file mmproj:\n• dust-research-v1-2b.mmproj-Q8_0.gguf\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
+    "retryCheck": "Riprova Verifica",
+    "complete": "Inizia a Generare",
     "next": "Avanti",
-    "hardwareDetection": "Rilevamento hardware in corso...",
-    "downloadModels": "Download dei modelli necessari...",
-    "testGeneration": "Esecuzione di una generazione di test...",
-    "complete": "Completa Configurazione"
+    "profile": {
+      "eco": "Eco (2B)",
+      "balanced": "Bilanciato (4B)",
+      "sweetspot": "Sweet Spot (9B)",
+      "quality": "Qualità (9B)",
+      "studio": "Studio (9B)"
+    }
   },
   "studio": {
     "title": "Genera Modello 3D",
@@ -59,7 +91,11 @@
       "useMmproj": "Forza mmproj (proiettore visivo)",
       "presetDefault": "Predefinito",
       "presetCreative": "Creativo",
-      "presetPrecise": "Preciso"
+      "presetPrecise": "Preciso",
+      "instructions": "Regola i parametri di generazione. Usa i preset per flussi comuni. La maggior parte degli utenti ha bisogno solo di Temperatura e Max Token.",
+      "llmHint": "Temperatura controlla creatività (0.1=preciso, 0.7=creativo). Max Token limita lunghezza output. Top P/K affinano diversità campionamento.",
+      "dustHint": "Flat = albero feature singolo (affidabile). Parts = funzioni modulari (assemblaggi complessi). Joints = attiva articolazioni.",
+      "runtimeHint": "Layer GPU: quanti layer su GPU (99=tutti). Context Size: finestra token. mmproj: attiva visione per input immagine."
     },
     "modelManager": {
       "title": "Gestore Modelli",
