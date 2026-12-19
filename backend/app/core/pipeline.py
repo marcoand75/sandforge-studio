@@ -19,12 +19,13 @@ SYSTEM_PROMPT = (
     "2. Define top-level dimension variables (numbers, color tuples, booleans)\n"
     "3. Build the model using s3d calls only\n"
     "4. LAST LINE MUST BE: s3d.export(<model>, 'model.glb')\n"
-    "5. Boolean ops (cut/blend/dent) CONSUME inputs and return new object — export result.\n"
+    "5. Boolean ops (cut/blend/dent/join) CONSUME inputs and return new object — export result.\n"
+    "   To keep an object for later use, pass s3d.copy(obj) into the operation.\n"
     "6. Example:\n"
     "import sand3d as s3d\n"
     "body = s3d.box(\"body\", W, D, H)\n"
-    "tool = s3d.cylinder(\"tool\", dia, H * 3)\n"
-    "result = s3d.cut(body, tool)\n"
+    "leg = s3d.cylinder(\"leg\", dia, H)\n"
+    "result = s3d.join(body, s3d.copy(leg))\n"
     "s3d.export(result, \"model.glb\")\n"
     "No explanations, no markdown fences, no extra text. Pure Python only."
 )
@@ -100,7 +101,32 @@ def _extract_code(text: str) -> str:
     return (m.group(1) if m else text).strip()
 
 
+def _fix_boolean_consumption(code: str) -> str:
+    """Fix Sand3D boolean consumption: wrap 2nd arg with s3d.copy() for ALL boolean ops.
+    
+    Sand3D boolean ops (cut, blend, dent, join) CONSUME their tool (2nd) input.
+    Safest approach: ALWAYS wrap the tool argument with s3d.copy() since we can't
+    reliably track variable liveness. Pattern: op(target, tool) -> op(target, s3d.copy(tool))
+    """
+    lines = code.split('\n')
+    bool_ops = ['cut', 'blend', 'dent', 'join']
+    
+    for i, line in enumerate(lines):
+        for op in bool_ops:
+            # Match op(target, tool) or s3d.op(target, tool) - replace 2nd arg
+            # Handle: op(name1, name2) -> op(name1, s3d.copy(name2))
+            pattern = rf'({re.escape(op)}\s*\(\s*[A-Za-z_]\w*\s*,\s*)([A-Za-z_]\w*)(\s*[),])'
+            def repl(m):
+                return f'{m.group(1)}s3d.copy({m.group(2)}){m.group(3)}'
+            lines[i] = re.sub(pattern, repl, line)
+    
+    return '\n'.join(lines)
+
+
 def _ensure_export(code: str) -> str:
+    # Fix boolean consumption first
+    code = _fix_boolean_consumption(code)
+    
     if "export" in code:
         return code
     alias = "s3d" if re.search(r"as\s+s3d", code) else ("sd" if re.search(r"as\s+sd", code) else "sand3d")
@@ -194,7 +220,7 @@ class Pipeline:
             args.extend(["-c", "6144"])
         return args
 
-    def _generate_code(self, job: GenerationJob, temperature: Optional[float] = None, max_tokens: Optional[int] = None) -> str:
+    def _generate_code(self, job: GenerationJob, temperature: Optional[float] = None, max_tokens: Optional[int] = None, error_hint: Optional[str] = None) -> str:
         """One Dust completion under the official contract (images ride as parts)."""
         temp = temperature if temperature is not None else job.temperature or 0.2
         max_tok = max_tokens if max_tokens is not None else job.max_tokens or 2048
@@ -224,6 +250,8 @@ class Pipeline:
             if job.prompt.strip():
                 parts.append(job.prompt.strip())
             parts.append(FLAT_HINT)
+            if error_hint:
+                parts.append(f"PREVIOUS ERROR (fix this):\n{error_hint[-1500:]}")
             raw = self.runner.complete(
                 system=DUST_SYSTEM,
                 user="\n\n".join(parts),
@@ -236,9 +264,12 @@ class Pipeline:
                 seed=seed,
             )
         else:
+            user_text = job.prompt
+            if error_hint:
+                user_text += f"\n\nPREVIOUS ERROR (fix this):\n{error_hint[-1500:]}"
             raw = self.runner.complete(
                 system=SYSTEM_PROMPT,
-                user=job.prompt,
+                user=user_text,
                 max_tokens=max_tok,
                 temperature=temp,
                 top_p=top_p,
@@ -262,14 +293,23 @@ class Pipeline:
         code = _ensure_export(job.code or "")
         result = self.executor.execute(code, project, expected_glb=project / "model.glb")
         # Dust emits EOS on out-of-distribution "fix this code" prompts; repair is an
-        # in-distribution resample of the same contract at higher temperature.
+        # in-distribution resample of the same contract at higher temperature + error hint.
         attempts = 0
         while not result.success and attempts < 2:
             attempts += 1
             self._stage(job, f"repair_{attempts}")
             mmproj = find_mmproj(job.model_tag) if job.images else None
             self.runner.start(str(self._resolve_model(job.model_tag)), with_mmproj=mmproj is not None, mmproj_path=str(mmproj) if mmproj else None)
-            code = _ensure_export(self._generate_code(job, temperature=0.45 + 0.2 * attempts))
+            # Retry in flat form (more reliable for 4B) with error hint
+            retry_job = GenerationJob(
+                id=job.id, prompt=job.prompt, model_tag=job.model_tag,
+                images=job.images, form="flat", joints=False,
+                temperature=0.45 + 0.2 * attempts,
+                max_tokens=job.max_tokens, top_p=job.top_p,
+                top_k=job.top_k, repeat_penalty=job.repeat_penalty,
+                seed=job.seed,
+            )
+            code = _ensure_export(self._generate_code(retry_job, error_hint=result.stderr))
             self.runner.shutdown()
             (project / "gen.py").write_text(code, encoding="utf-8")
             result = self.executor.execute(code, project, expected_glb=project / "model.glb")
