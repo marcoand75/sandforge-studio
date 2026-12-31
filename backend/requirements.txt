@@ -6,6 +6,6 @@ psutil==6.0.0
 GPUtil==1.4.0
 huggingface_hub==0.25.1
 pydantic==2.9.2
-pydantic-settings==2.5.2
+pydantic-settings==2.16.4
 python-dotenv==1.0.1
 pillow>=10.0.0
