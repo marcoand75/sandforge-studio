@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API — SandForge Studio</title>
+  <meta name="description" content="REST API reference for SandForge Studio FastAPI backend." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://marcoand75.github.io/sandforge-studio/api.html" />
+  <script src="assets/theme-init.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-section="infra">
+  <a class="skip-link" href="#main-content" data-i18n="nav.skip">Vai al contenuto</a>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <header class="top">
+    <nav class="nav wrap" aria-label="Navigazione principale">
+      <a href="index.html" class="brand"><img src="assets/favicon.svg" alt="SandForge Studio" /><span>SandForge <span class="accent">Studio</span></span></a>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="navLinks" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+      </button>
+      <div id="navLinks" class="nav-links">
+        <a href="https://marcoand75.github.io/" class="nav-link nav-hub" data-i18n="nav.hub">← Sito principale</a>
+        <a href="index.html" class="nav-link" data-i18n="nav.home">Home</a>
+        <a href="architecture.html" class="nav-link" data-i18n="nav.arch">Architettura</a>
+        <a href="models.html" class="nav-link" data-i18n="nav.models">Modelli</a>
+        <a href="api.html" class="nav-link active" aria-current="page" data-i18n="nav.api">API</a>
+        <a href="download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        <a href="docs.html" class="nav-link" data-i18n="nav.docs">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langBtn" class="ctrl-btn" type="button" hidden>IT</button>
+        <button id="themeBtn" class="ctrl-btn" type="button" aria-pressed="false" hidden>☾</button>
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <span class="badge">REST API · 127.0.0.1:8000</span>
+      <h1><span class="it">Riferimento API</span><span class="en">API Reference</span></h1>
+    </section>
+    <section>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Endpoint</th><th><span class="it">Descrizione</span><span class="en">Description</span></th></tr></thead>
+          <tbody>
+            <tr><td class="mono">GET</td><td class="mono">/api/health</td><td>Health check &amp; version.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/version</td><td>Application name &amp; semver version.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/hardware</td><td>GPU, VRAM, recommended profile &amp; model tag.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/diagnostics</td><td>Full system &amp; runtime readiness snapshot.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/models</td><td>List available Dust GGUF models + mmproj flags.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/model/status</td><td>Loaded model tag, mmproj, ctx, ngl, port.</td></tr>
+            <tr><td class="mono">POST</td><td class="mono">/api/model/load</td><td>Preload or reload model into VRAM.</td></tr>
+            <tr><td class="mono">POST</td><td class="mono">/api/model/unload</td><td>Unload llama-server and free VRAM.</td></tr>
+            <tr><td class="mono">POST</td><td class="mono">/api/generate</td><td>Start async 3D generation job (text + up to 4 images).</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/jobs/{job_id}</td><td>Poll job status, stages, code, params, glb_url, truncated.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/projects</td><td>List saved projects sorted by newest first.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/projects/{id}</td><td>Get project metadata, code, and GLB URL.</td></tr>
+            <tr><td class="mono">DELETE</td><td class="mono">/api/projects/{id}</td><td>Delete saved project directory safely.</td></tr>
+            <tr><td class="mono">GET</td><td class="mono">/api/projects/{id}/files/{name}</td><td>Download gen.py, model.glb, or meta.json.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-row">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="https://marcoand75.github.io/" class="pill">← marcoand75.github.io</a>
+        <a href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <div data-i18n="footer.note">Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)</div>
+    </div>
+  </footer>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <script src="assets/i18n.js"></script><script src="assets/site.js"></script>
+</body>
+</html>

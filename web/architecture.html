@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture — SandForge Studio</title>
+  <meta name="description" content="SandForge Studio backend, VRAM sequential pipeline, AST Sand3D post-processing, and React Three Fiber architecture." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://marcoand75.github.io/sandforge-studio/architecture.html" />
+  <script src="assets/theme-init.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-section="ai">
+  <a class="skip-link" href="#main-content" data-i18n="nav.skip">Vai al contenuto</a>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <header class="top">
+    <nav class="nav wrap" aria-label="Navigazione principale">
+      <a href="index.html" class="brand"><img src="assets/favicon.svg" alt="SandForge Studio" /><span>SandForge <span class="accent">Studio</span></span></a>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="navLinks" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+      </button>
+      <div id="navLinks" class="nav-links">
+        <a href="https://marcoand75.github.io/" class="nav-link nav-hub" data-i18n="nav.hub">← Sito principale</a>
+        <a href="index.html" class="nav-link" data-i18n="nav.home">Home</a>
+        <a href="architecture.html" class="nav-link active" aria-current="page" data-i18n="nav.arch">Architettura</a>
+        <a href="models.html" class="nav-link" data-i18n="nav.models">Modelli</a>
+        <a href="api.html" class="nav-link" data-i18n="nav.api">API</a>
+        <a href="download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        <a href="docs.html" class="nav-link" data-i18n="nav.docs">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langBtn" class="ctrl-btn" type="button" hidden>IT</button>
+        <button id="themeBtn" class="ctrl-btn" type="button" aria-pressed="false" hidden>☾</button>
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <span class="badge">Architecture</span>
+      <h1><span class="it">Architettura sequenziale VRAM-safe</span><span class="en">VRAM-safe sequential architecture</span></h1>
+      <p class="lead">
+        <span class="it">Per funzionare in modo affidabile anche su GPU da 6–12 GB, il server LLM viene sempre spento prima di compilare la mesh dentro l'ambiente isolato Sand3D.</span>
+        <span class="en">To run reliably even on 6–12 GB GPUs, the LLM server is always shut down before compiling the mesh inside the isolated Sand3D environment.</span>
+      </p>
+    </section>
+    <section class="grid g2">
+      <div class="card">
+        <h3>Backend (FastAPI · Python 3.10+)</h3>
+        <p><span class="it">Espone API REST per generazione, gestione modelli, hardware, diagnostica e libreria progetti. Normalizza immagini via Pillow e orchestra LlamaRunner + Sand3DExecutor.</span><span class="en">Exposes REST APIs for generation, model lifecycle, hardware detection, diagnostics, and project library. Normalizes images via Pillow and orchestrates LlamaRunner + Sand3DExecutor.</span></p>
+        <div class="chips"><span class="chip">FastAPI</span><span class="chip">llama.cpp</span><span class="chip">Pillow</span><span class="chip">AST</span></div>
+      </div>
+      <div class="card">
+        <h3>Frontend (React 19 · Vite · R3F)</h3>
+        <p><span class="it">Interfaccia reattiva bilingue con Zustand, Tailwind v4, Dropzone conforme a Dust, Settings a preset, Libreria progetti e Viewer 3D Three.js.</span><span class="en">Reactive bilingual UI built with Zustand, Tailwind v4, Dust-compliant Dropzone, preset Settings, Project Library, and Three.js 3D Viewer.</span></p>
+        <div class="chips"><span class="chip">React 19</span><span class="chip">TypeScript</span><span class="chip">Three.js</span><span class="chip">Zustand</span></div>
+      </div>
+    </section>
+    <section>
+      <h2><span class="it">Fasi della Pipeline</span><span class="en">Pipeline Stages</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Stage</th><th><span class="it">Operazione</span><span class="en">Action</span></th></tr></thead>
+          <tbody>
+            <tr><td class="mono">preflight</td><td><span class="it">Rileva GPU, normalizza immagini (512², sfondo bianco, multipli di 32) e avvia/ricarica llama-server con -c, -ngl e mmproj.</span><span class="en">Detects GPU, normalizes images (512², white bg, multiples of 32), and starts/reloads llama-server with -c, -ngl, and mmproj.</span></td></tr>
+            <tr><td class="mono">generate</td><td><span class="it">Esegue completamento Dust v1 (T=0.0, max_tokens=15000) e verifica finish_reason == "length".</span><span class="en">Runs Dust v1 completion (T=0.0, max_tokens=15000) and checks finish_reason == "length".</span></td></tr>
+            <tr><td class="mono">shutdown</td><td><span class="it">Termina llama-server per liberare tutta la VRAM prima della compilazione mesh.</span><span class="en">Stops llama-server to free full VRAM prior to mesh compilation.</span></td></tr>
+            <tr><td class="mono">execute_sand3d</td><td><span class="it">Applica rewriter AST (s3d.copy + export top-level) ed esegue lo script nel venv isolato sand3d-venv.</span><span class="en">Applies AST rewriter (s3d.copy + top-level export) and runs the script in isolated sand3d-venv.</span></td></tr>
+            <tr><td class="mono">params &amp; save</td><td><span class="it">Estrae i parametri AST e salva gen.py, model.glb e meta.json in projects/&lt;id&gt;/.</span><span class="en">Extracts AST parameters and writes gen.py, model.glb, and meta.json to projects/&lt;id&gt;/.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-row">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="https://marcoand75.github.io/" class="pill">← marcoand75.github.io</a>
+        <a href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <div data-i18n="footer.note">Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)</div>
+    </div>
+  </footer>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <script src="assets/i18n.js"></script><script src="assets/site.js"></script>
+</body>
+</html>

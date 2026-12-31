@@ -1,0 +1,10 @@
+name: Question
+description: Ask a question about setup, models, or usage
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true

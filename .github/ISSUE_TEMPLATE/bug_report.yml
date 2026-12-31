@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a bug or generation failure in SandForge Studio
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: SandForge Studio version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU & VRAM
+      placeholder: "e.g. RTX 4070 12GB"
+  - type: input
+    id: model
+    attributes:
+      label: Dust model used
+      placeholder: "2b / 4b / 9b (+ mmproj yes/no)"
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message / generated Python snippet
+      render: python

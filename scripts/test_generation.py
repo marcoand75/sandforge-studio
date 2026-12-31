@@ -11,6 +11,7 @@ Usage:
   python scripts/test_generation.py --model 2b --prompt "..."
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = Path(r"M:/ComfyUI_windows_portable/ComfyUI/models/unet")
+MODELS = Path(os.environ.get("MODELS_DIR", str(ROOT / "models")))
 LLAMA_BIN = ROOT / "runtime" / "llama-server" / "llama-server.exe"
 SAND3D_PY = ROOT / "runtime" / "sand3d-venv" / "Scripts" / "python.exe"
 PORT = 8089

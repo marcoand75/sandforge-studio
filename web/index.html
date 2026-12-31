@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SandForge Studio — Local-First 3D Generation</title>
+  <meta name="description" content="Local-first 3D generation studio turning text and reference images into parametric 3D meshes via Dust Research v1, llama.cpp, and Sand3D." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://marcoand75.github.io/sandforge-studio/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SandForge Studio" />
+  <meta property="og:title" content="SandForge Studio" />
+  <meta property="og:description" content="Local-first 3D generation studio powered by Dust models, llama.cpp, and Sand3D." />
+  <meta property="og:url" content="https://marcoand75.github.io/sandforge-studio/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "SandForge Studio",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Windows, Linux, macOS",
+    "softwareVersion": "0.2.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": { "@type": "Person", "name": "Marco Andreacchio", "url": "https://marcoand75.github.io/" },
+    "url": "https://marcoand75.github.io/sandforge-studio/"
+  }
+  </script>
+  <script src="assets/theme-init.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-section="ai">
+  <a class="skip-link" href="#main-content" data-i18n="nav.skip">Vai al contenuto</a>
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <header class="top">
+    <nav class="nav wrap" aria-label="Navigazione principale">
+      <a href="index.html" class="brand">
+        <img src="assets/favicon.svg" alt="SandForge Studio" />
+        <span>SandForge <span class="accent">Studio</span></span>
+      </a>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="navLinks" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Menu</span>
+      </button>
+      <div id="navLinks" class="nav-links">
+        <a href="https://marcoand75.github.io/" class="nav-link nav-hub" data-i18n="nav.hub">← Sito principale</a>
+        <a href="index.html" class="nav-link active" aria-current="page" data-i18n="nav.home">Home</a>
+        <a href="architecture.html" class="nav-link" data-i18n="nav.arch">Architettura</a>
+        <a href="models.html" class="nav-link" data-i18n="nav.models">Modelli</a>
+        <a href="api.html" class="nav-link" data-i18n="nav.api">API</a>
+        <a href="download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        <a href="docs.html" class="nav-link" data-i18n="nav.docs">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langBtn" class="ctrl-btn" type="button" hidden>IT</button>
+        <button id="themeBtn" class="ctrl-btn" type="button" aria-pressed="false" hidden>☾</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <span class="badge">v0.2.0 · MIT · 100% Local-First</span>
+      <h1>
+        <span class="it">Generazione 3D parametrica, 100% offline sulla tua GPU</span>
+        <span class="en">Parametric 3D generation, 100% offline on your GPU</span>
+      </h1>
+      <p class="lead">
+        <span class="it">SandForge Studio trasforma prompt testuali e fino a 4 immagini di riferimento in mesh 3D parametriche GLB tramite i modelli Dust Research v1 (2B/4B/9B), llama.cpp e Sand3D — senza cloud.</span>
+        <span class="en">SandForge Studio turns text prompts and up to 4 reference images into parametric GLB 3D meshes via Dust Research v1 (2B/4B/9B), llama.cpp, and Sand3D — zero cloud required.</span>
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="download.html">
+          <span class="it">Scarica v0.2.0</span><span class="en">Download v0.2.0</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub Repo</a>
+        <a class="btn btn-ghost" href="architecture.html">
+          <span class="it">Esplora l'architettura</span><span class="en">Explore Architecture</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="grid g4">
+        <div class="card stat"><div class="num">2B–9B</div><div class="lbl">Dust GGUF Models</div></div>
+        <div class="card stat"><div class="num">15k</div><div class="lbl">Max Output Tokens</div></div>
+        <div class="card stat"><div class="num">512²</div><div class="lbl">Vision Spec Cap</div></div>
+        <div class="card stat"><div class="num">0</div><div class="lbl">Cloud Dependencies</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="it">Pipeline End-to-End</span><span class="en">End-to-End Pipeline</span></h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 130" width="100%" role="img" aria-label="SandForge Studio pipeline">
+          <rect x="10" y="24" width="155" height="78" rx="12" fill="var(--surface-2)" stroke="var(--cyan)" stroke-width="1.5"/>
+          <text x="87" y="56" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Prompt + 4 Images</text>
+          <text x="87" y="78" text-anchor="middle" fill="var(--text-dim)" font-size="11">White bg · 512² · ×32</text>
+
+          <line x1="165" y1="63" x2="195" y2="63" stroke="var(--accent)" stroke-width="2"/>
+          <polygon points="195,58 205,63 195,68" fill="var(--accent)"/>
+
+          <rect x="205" y="24" width="170" height="78" rx="12" fill="var(--surface-2)" stroke="var(--teal)" stroke-width="1.5"/>
+          <text x="290" y="56" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">llama-server</text>
+          <text x="290" y="78" text-anchor="middle" fill="var(--text-dim)" font-size="11">Dust v1 · T=0 · ctx 16k</text>
+
+          <line x1="375" y1="63" x2="405" y2="63" stroke="var(--accent)" stroke-width="2"/>
+          <polygon points="405,58 415,63 405,68" fill="var(--accent)"/>
+
+          <rect x="415" y="24" width="160" height="78" rx="12" fill="var(--surface-2)" stroke="var(--violet)" stroke-width="1.5"/>
+          <text x="495" y="56" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">AST Safety Pass</text>
+          <text x="495" y="78" text-anchor="middle" fill="var(--text-dim)" font-size="11">s3d.copy · export()</text>
+
+          <line x1="575" y1="63" x2="605" y2="63" stroke="var(--accent)" stroke-width="2"/>
+          <polygon points="605,58 615,63 605,68" fill="var(--accent)"/>
+
+          <rect x="615" y="24" width="140" height="78" rx="12" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="685" y="56" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Sand3D venv</text>
+          <text x="685" y="78" text-anchor="middle" fill="var(--text-dim)" font-size="11">Isolated CAD build</text>
+
+          <line x1="755" y1="63" x2="785" y2="63" stroke="var(--accent)" stroke-width="2"/>
+          <polygon points="785,58 795,63 785,68" fill="var(--accent)"/>
+
+          <rect x="795" y="24" width="115" height="78" rx="12" fill="var(--surface-2)" stroke="var(--teal)" stroke-width="1.5"/>
+          <text x="852" y="56" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">GLB Viewer</text>
+          <text x="852" y="78" text-anchor="middle" fill="var(--text-dim)" font-size="11">R3F + Library</text>
+        </svg>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="it">Punti di forza</span><span class="en">Key Features</span></h2>
+      <div class="grid g3">
+        <div class="card">
+          <h3><span class="it">Avvio intelligente</span><span class="en">Smart Boot</span></h3>
+          <p><span class="it">Rileva automaticamente GPU, VRAM e modelli locali: entra subito in Studio quando tutto è pronto oppure guida con il Wizard.</span><span class="en">Checks GPU, VRAM, and local models at boot: jumps straight into Studio when ready or launches the Setup Wizard.</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="it">Preset Dust ufficiali</span><span class="en">Official Dust Presets</span></h3>
+          <p><span class="it">4 profili selezionabili con un clic (Ufficiale, CAD Preciso, Parti Modulari, Creativo) più pill rapide per token e contesto.</span><span class="en">4 one-click presets (Official, Precise CAD, Modular Parts, Creative) plus quick pills for tokens and context.</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="it">Pre-processing visione</span><span class="en">Vision Preprocessing</span></h3>
+          <p><span class="it">Frontend e backend normalizzano le immagini su sfondo bianco, lati multipli di 32 e area massima 512×512 secondo specifiche Dust.</span><span class="en">Both frontend and backend normalize images to white background, multiples of 32, and max 512×512 area per Dust specs.</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="it">Post-processing AST</span><span class="en">AST Post-Processing</span></h3>
+          <p><span class="it">Corregge automaticamente chiamate booleane e trasformazioni aliasate in-place senza mai corrompere le funzioni indentate.</span><span class="en">Automatically fixes boolean consumption and aliased in-place transforms without ever corrupting indented functions.</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="it">Viewer 3D completo</span><span class="en">Full 3D Viewer</span></h3>
+          <p><span class="it">Rotazione turntable, spigoli vivi, griglia, reset vista, download GLB diretto, spinner live ed ErrorBoundary.</span><span class="en">Turntable rotation, sharp edges overlay, floor grid, camera reset, direct GLB download, live spinner, and ErrorBoundary.</span></p>
+        </div>
+        <div class="card">
+          <h3><span class="it">Libreria & Diagnostica</span><span class="en">Library & Diagnostics</span></h3>
+          <p><span class="it">Cerca, riapri, scarica ed elimina progetti salvati; monitora GPU, VRAM, llama-server e sand3d-venv dal pannello Aiuto.</span><span class="en">Search, reopen, download, and delete saved projects; monitor GPU, VRAM, llama-server, and sand3d-venv from Help.</span></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="https://marcoand75.github.io/" class="pill">← marcoand75.github.io</a>
+        <a href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="mailto:marcoand75@gmail.com">marcoand75@gmail.com</a>
+      </div>
+      <div data-i18n="footer.note">Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)</div>
+    </div>
+  </footer>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/site.js"></script>
+</body>
+</html>

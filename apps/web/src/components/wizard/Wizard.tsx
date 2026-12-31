@@ -5,38 +5,46 @@ import { useGenerationStore } from '../../store/generationStore'
 
 export default function Wizard() {
   const { t } = useTranslation()
-  const { setWizardComplete, setModelsDownloaded, setHardwareDetected, checkSystemReady } = useAppStore()
-  const { loadModels, loadHardware, models } = useGenerationStore()
-  const hardware = useGenerationStore((s) => s.hardware)
+  const { setWizardComplete, setModelsDownloaded, setHardwareDetected } = useAppStore()
+  const { loadModels, loadHardware, models, hardware } = useGenerationStore()
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (checkSystemReady()) {
-      setWizardComplete(true)
-    }
-  }, [checkSystemReady, setWizardComplete])
-
-  useEffect(() => {
-    if (step === 1 && hardware) {
-      setHardwareDetected(true)
-      setStep(2)
-    }
-  }, [step, hardware, setHardwareDetected])
-
-  useEffect(() => {
-    loadHardware()
-  }, [loadHardware])
+    void (async () => {
+      const [hw, foundModels] = await Promise.all([loadHardware(), loadModels()])
+      if (hw) {
+        setHardwareDetected(true)
+        if (foundModels.length > 0) {
+          setModelsDownloaded(true)
+          setWizardComplete(true)
+        } else {
+          setModelsDownloaded(false)
+          setStep(2)
+        }
+      }
+    })()
+  }, [loadHardware, loadModels, setHardwareDetected, setModelsDownloaded, setWizardComplete])
 
   const handleHardwareDetect = async () => {
     setLoading(true)
     setError(null)
     try {
-      await loadModels()
-      await loadHardware()
-      setStep(2)
-    } catch (e) {
+      const [hw, foundModels] = await Promise.all([loadHardware(), loadModels()])
+      if (!hw) {
+        setError(t('wizard.hardwareError'))
+        return
+      }
+      setHardwareDetected(true)
+      if (foundModels.length > 0) {
+        setModelsDownloaded(true)
+        setStep(3)
+      } else {
+        setModelsDownloaded(false)
+        setStep(2)
+      }
+    } catch {
       setError(t('wizard.hardwareError'))
     } finally {
       setLoading(false)
@@ -47,15 +55,15 @@ export default function Wizard() {
     setLoading(true)
     setError(null)
     try {
-      await loadModels()
-      const hasModels = models.length > 0
+      const foundModels = await loadModels()
+      const hasModels = foundModels.length > 0
       setModelsDownloaded(hasModels)
       if (hasModels) {
-        setWizardComplete(true)
+        setStep(3)
       } else {
         setStep(4)
       }
-    } catch (e) {
+    } catch {
       setError(t('wizard.modelsError'))
     } finally {
       setLoading(false)
@@ -93,11 +101,11 @@ export default function Wizard() {
           <div className="space-y-6">
             <h3 className="text-lg font-semibold">{t('wizard.hardwareDetected')}</h3>
             {hardware && (
-              <div className="space-y-2 p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+              <div className="space-y-2 p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm">
                 <p><span className="font-medium">{t('wizard.gpu')}:</span> {hardware.gpu_name || t('common.unknown')}</p>
-                <p><span className="font-medium">{t('wizard.vram')}:</span> {hardware.vram_gb?.toFixed(1) || '?'} GB</p>
-                <p><span className="font-medium">{t('wizard.profile')}:</span> {t(`wizard.profile.${hardware.profile}`)}</p>
-                <p><span className="font-medium">{t('wizard.recommended')}:</span> {t(`wizard.profile.${hardware.recommended_model}`)}</p>
+                <p><span className="font-medium">{t('wizard.vram')}:</span> {typeof hardware.vram_gb === 'number' ? hardware.vram_gb.toFixed(1) : '?'} GB</p>
+                <p><span className="font-medium">{t('wizard.profileLabel')}:</span> {t(`wizard.profile.${hardware.profile}`, hardware.profile)}</p>
+                <p><span className="font-medium">{t('wizard.recommended')}:</span> {hardware.recommended_model.toUpperCase()}</p>
               </div>
             )}
             <div className="flex gap-3">
@@ -123,9 +131,13 @@ export default function Wizard() {
             <h3 className="text-lg font-semibold">{t('wizard.modelsFound')}</h3>
             {models.length > 0 ? (
               <div className="space-y-2 max-h-60 overflow-auto p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                {models.map((m: any) => (
-                  <div key={m.tag} className="flex items-center justify-between p-2 rounded bg-[var(--bg)]">
-                    <span>{m.name} <span className="text-xs text-[var(--muted)]">({m.size_mb} MB)</span></span>
+                {models.map((m) => (
+                  <div key={m.tag} className="flex items-center justify-between p-2 rounded bg-[var(--bg)] text-sm">
+                    <span>
+                      {m.name}{' '}
+                      <span className="text-xs text-[var(--muted)]">({m.size_mb} MB)</span>
+                      {m.has_mmproj && <span className="ml-2 text-xs text-[var(--cyan)]">Vision</span>}
+                    </span>
                     {m.recommended && <span className="text-xs text-[var(--success)]">★ {t('wizard.recommended')}</span>}
                   </div>
                 ))}
@@ -143,7 +155,7 @@ export default function Wizard() {
               <button
                 onClick={() => setWizardComplete(true)}
                 disabled={models.length === 0}
-                className="flex-1 rounded bg-[var(--success)] px-4 py-2 text-[var(--bg)] disabled:opacity-50"
+                className="flex-1 rounded bg-[var(--success)] px-4 py-2 text-[var(--bg)] font-medium disabled:opacity-50"
               >
                 {t('wizard.complete')}
               </button>
@@ -160,10 +172,11 @@ export default function Wizard() {
               <pre className="text-left font-mono text-xs overflow-auto whitespace-pre-wrap">{t('wizard.downloadCmd')}</pre>
             </div>
             <button
-              onClick={() => setStep(3)}
-              className="rounded bg-[var(--accent)] px-6 py-2 text-[var(--bg)]"
+              onClick={handleCheckModels}
+              disabled={loading}
+              className="rounded bg-[var(--accent)] px-6 py-2 text-[var(--bg)] disabled:opacity-50"
             >
-              {t('wizard.retryCheck')}
+              {loading ? t('common.loading') : t('wizard.retryCheck')}
             </button>
           </div>
         )

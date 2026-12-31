@@ -3,28 +3,67 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to package (without 'v' prefix), e.g. 0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
-  build-windows:
+  package-windows:
+    name: Package Windows Portable
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
-      - uses: actions/setup-node@v4
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '20'
-      - name: Install deps
+          python-version: "3.12"
+
+      - name: Validate VERSION matches tag
+        id: meta
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          pip install -r backend/requirements.txt pyinstaller
-          cd apps/web && npm ci && npm run build
-      - name: Build exe
+          $version = (Get-Content VERSION -Raw).Trim()
+          $tag = if ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF -replace 'refs/tags/v', '' } else { $env:INPUT_VERSION }
+          if ($version -ne $tag) { throw "VERSION ($version) does not match tag ($tag)." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Run backend tests
+        shell: pwsh
         run: |
-          pyinstaller --onefile --name sandforge-studio --add-data "apps/web/dist;web_dist" --collect-all fastapi --collect-all uvicorn backend/scripts/start_studio.py
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+          pip install -r backend/requirements.txt pytest
+          cd backend
+          pytest -v
+
+      - name: Build portable package
+        shell: pwsh
+        run: pwsh scripts/build_portable.ps1
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: sandforge-studio-windows
-          path: dist/sandforge-studio.exe
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: SandForge Studio ${{ steps.meta.outputs.version }}
+          body_path: docs/RELEASE_NOTES/${{ steps.meta.outputs.version }}.md
+          files: |
+            release-packages/SandForge-Studio-${{ steps.meta.outputs.version }}-portable-win-x64.zip
+            release-packages/SandForge-Studio-${{ steps.meta.outputs.version }}-portable-win-x64.zip.sha256.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

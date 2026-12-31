@@ -1,31 +1,32 @@
 {
-  "app": {
-    "title": "SandForge Studio"
+  "app": { "title": "SandForge Studio" },
+  "nav": {
+    "label": "Navigazione principale",
+    "studio": "Studio",
+    "library": "Libreria",
+    "help": "Aiuto e Info"
   },
-  "common": { 
-    "toggleLanguage": "Cambia lingua",
-    "settings": "Impostazioni",
-    "hide": "Nascondi"
-  },
-  "status": {
-    "ready": "Pronto"
-  },
-  "credits": {
-    "author": "Marco Andreacchio",
-    "license": "MIT",
-    "source": "Sorgente su GitHub"
-  },
-  "common": { 
+  "common": {
     "toggleLanguage": "Cambia lingua",
     "settings": "Impostazioni",
     "hide": "Nascondi",
     "loading": "Caricamento...",
-    "back": "Indietro"
+    "back": "Indietro",
+    "unknown": "Sconosciuto",
+    "refresh": "Aggiorna"
+  },
+  "status": { "ready": "Pronto" },
+  "credits": {
+    "author": "Marco Andreacchio",
+    "license": "MIT",
+    "docs": "Docs e Sito",
+    "source": "GitHub"
   },
   "wizard": {
     "title": "Benvenuto in SandForge Studio",
     "welcome": "Benvenuto in SandForge Studio",
     "welcomeDesc": "Generazione 3D local-first con modelli Dust. Verifichiamo che il sistema sia pronto.",
+    "openSetup": "Configurazione sistema",
     "steps": "Passaggi Setup",
     "step1": "Rileva GPU e VRAM",
     "step2": "Verifica Modelli",
@@ -34,7 +35,7 @@
     "hardwareDetected": "Hardware Rilevato",
     "gpu": "GPU",
     "vram": "VRAM",
-    "profile": "Profilo",
+    "profileLabel": "Profilo",
     "recommended": "Consigliato",
     "hardwareError": "Impossibile rilevare l'hardware. Controlla la connessione al backend.",
     "checkModels": "Verifica Modelli",
@@ -44,7 +45,7 @@
     "noModelsTitle": "Nessun Modello Trovato",
     "noModelsDesc": "SandForge Studio richiede modelli Dust GGUF per generare modelli 3D.",
     "downloadManual": "Scarica i modelli manualmente:",
-    "downloadCmd": "Posiziona i file .gguf nella tua MODELS_DIR:\nM:/ComfyUI_windows_portable/ComfyUI/models/unet/\n\nFile richiesti:\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf  \n• dust-research-v1-9b.Q4_K_M.gguf\n\nE file mmproj:\n• dust-research-v1-2b.mmproj-Q8_0.gguf\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
+    "downloadCmd": "Posiziona i file .gguf nella tua MODELS_DIR (default: models/):\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf\n• dust-research-v1-9b.Q4_K_M.gguf\n\nE i file mmproj per input immagine:\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
     "retryCheck": "Riprova Verifica",
     "complete": "Inizia a Generare",
     "next": "Avanti",
@@ -58,15 +59,21 @@
   },
   "studio": {
     "title": "Genera Modello 3D",
-    "promptPlaceholder": "Descrivi il tuo modello 3D...",
+    "promptPlaceholder": "Descrivi il tuo modello 3D... (Ctrl+Invio per generare)",
+    "examples": "Esempi",
+    "example_mug": "Tazza",
+    "example_gear": "Ingranaggio",
+    "example_lamp": "Lampada",
     "generate": "Genera",
     "generating": "Generazione...",
     "selectModel": "Modello",
     "failed": "Generazione fallita",
+    "truncatedHint": "Aumenta Max Token a 15000 e Context Size a 16384 nelle Impostazioni per evitare codice parziale.",
     "addImages": "Aggiungi immagini di riferimento",
-    "imagesHint": "fino a 4 — foto, viste multiple o schede di riferimento",
+    "imagesHint": "fino a 4 — ridimensionate secondo spec Dust (sfondo bianco, multipli di 32, max 512×512)",
     "removeImage": "Rimuovi immagine",
     "noMmproj": "Il modello selezionato non ha proiettore visivo (mmproj) — input immagine non disponibile",
+    "mmprojReady": "Proiettore visivo (mmproj) pronto — le immagini verranno inviate al modello",
     "settings": {
       "title": "Impostazioni Generazione",
       "llm": "Campionamento LLM",
@@ -89,30 +96,35 @@
       "nGpuLayers": "Layer GPU (-ngl)",
       "contextSize": "Context Size (-c)",
       "useMmproj": "Forza mmproj (proiettore visivo)",
-      "presetDefault": "Predefinito",
+      "presetOfficial": "Ufficiale (Dust)",
+      "presetPrecise": "CAD Preciso",
+      "presetParts": "Parti Modulari",
       "presetCreative": "Creativo",
-      "presetPrecise": "Preciso",
-      "instructions": "Regola i parametri di generazione. Usa i preset per flussi comuni. La maggior parte degli utenti ha bisogno solo di Temperatura e Max Token.",
-      "llmHint": "Temperatura controlla creatività (0.1=preciso, 0.7=creativo). Max Token limita lunghezza output. Top P/K affinano diversità campionamento.",
+      "presetCustom": "Personalizzato",
+      "instructions": "Scegli un preset conforme alle specifiche Dust oppure regola i parametri manualmente. Usa 15000 max token e contesto 16384 per evitare codice troncato.",
+      "llmHint": "Temperatura 0.0 (greedy) è consigliata da Dust per codice Python valido. Max Token evita il troncamento dello script.",
       "dustHint": "Flat = albero feature singolo (affidabile). Parts = funzioni modulari (assemblaggi complessi). Joints = attiva articolazioni.",
-      "runtimeHint": "Layer GPU: quanti layer su GPU (99=tutti). Context Size: finestra token. mmproj: attiva visione per input immagine."
+      "runtimeHint": "Layer GPU: layer su GPU (99=tutti). Context Size: finestra token (16384 consigliato per Dust). mmproj attiva la visione per le immagini."
     },
     "modelManager": {
       "title": "Gestore Modelli",
       "selectModel": "Seleziona Modello",
       "load": "Carica in VRAM",
+      "reload": "Ricarica con nuove impostazioni",
       "unload": "Scarica dalla VRAM",
       "loaded": "Modello caricato",
       "unloaded": "Nessun modello caricato",
+      "visionOn": "Visione ON",
+      "visionOff": "Visione OFF",
       "noMmproj": "Questo modello non ha proiettore visivo (mmproj)",
-      "vramHint": "Il caricamento mantiene il modello in VRAM per generazione immediata. Scarica per liberare memoria GPU.",
+      "vramHint": "Il caricamento mantiene il modello in VRAM per generazione rapida. Scarica per liberare memoria GPU.",
       "textCap": "Generazione Testo",
       "imageCap": "Input Immagine",
       "yes": "Sì",
       "no": "No"
     },
     "stages": {
-      "preflight": "Preparazione ambiente...",
+      "preflight": "Preparazione ambiente e immagini...",
       "generate": "Generazione codice...",
       "execute_sand3d": "Compilazione con Sand3D...",
       "repair_1": "Riparazione automatica 1...",
@@ -123,20 +135,41 @@
   },
   "viewer": {
     "noModel": "Nessun modello caricato",
-    "loading": "Caricamento modello..."
+    "loading": "Caricamento modello...",
+    "turntable": "Attiva/disattiva rotazione",
+    "edges": "Mostra/nascondi spigoli",
+    "grid": "Mostra/nascondi griglia",
+    "resetCamera": "Reimposta vista",
+    "downloadGlb": "Scarica GLB"
   },
   "code": {
     "title": "Codice",
     "params": "Parametri",
-    "empty": "Nessun codice ancora"
+    "empty": "Nessun codice ancora",
+    "lines": "righe",
+    "copy": "Copia",
+    "copied": "Copiato"
   },
   "help": {
-    "title": "Aiuto",
-    "diagnostics": "Diagnostica",
-    "diagnosticsInfo": "Diagnostica di sistema e runtime"
+    "title": "Aiuto e Diagnostica",
+    "diagnostics": "Diagnostica di sistema",
+    "diagnosticsInfo": "Diagnostica di sistema e runtime",
+    "diagnosticsOffline": "Backend non raggiungibile. Avvia il server e premi Aggiorna.",
+    "modelsFound": "Modelli trovati",
+    "profileRec": "Profilo hardware",
+    "aboutTitle": "Informazioni su SandForge Studio",
+    "aboutDesc": "Studio 3D local-first che trasforma testo e immagini di riferimento in mesh parametriche 3D tramite modelli Dust, llama.cpp e Sand3D — 100% offline sulla tua GPU.",
+    "creditsTitle": "Crediti di terze parti"
   },
   "library": {
-    "title": "Libreria",
-    "empty": "Nessun progetto ancora"
+    "title": "Libreria Progetti",
+    "empty": "Nessun progetto salvato ancora. Genera il tuo primo modello 3D nello Studio.",
+    "count": "progetti salvati",
+    "searchPlaceholder": "Cerca per prompt, modello o ID...",
+    "open": "Apri",
+    "delete": "Elimina",
+    "confirmDelete": "Eliminare definitivamente questo progetto?",
+    "noGlb": "Nessun file GLB disponibile per questo progetto",
+    "imageOnly": "(generazione image-to-3D)"
   }
 }

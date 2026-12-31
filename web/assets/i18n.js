@@ -1,0 +1,28 @@
+window.SANDFORGE_I18N = {
+  it: {
+    'nav.skip': 'Vai al contenuto',
+    'nav.hub': '← Sito principale',
+    'nav.home': 'Home',
+    'nav.arch': 'Architettura',
+    'nav.models': 'Modelli',
+    'nav.api': 'API',
+    'nav.download': 'Download',
+    'nav.docs': 'Docs',
+    'nav.label': 'Navigazione principale',
+    'ctrl.theme': 'Tema',
+    'footer.note': 'Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)',
+  },
+  en: {
+    'nav.skip': 'Skip to content',
+    'nav.hub': '← Main site',
+    'nav.home': 'Home',
+    'nav.arch': 'Architecture',
+    'nav.models': 'Models',
+    'nav.api': 'API',
+    'nav.download': 'Download',
+    'nav.docs': 'Docs',
+    'nav.label': 'Main navigation',
+    'ctrl.theme': 'Theme',
+    'footer.note': 'Static bilingual site, zero build step · MIT License · Marco Andreacchio (marcoand75)',
+  },
+};

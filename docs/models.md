@@ -13,9 +13,8 @@ image/mesh generation. Weights are not redistributed; download from upstream.
 
 ## Placement
 
-Set `MODELS_DIR` (default `models/`) and place GGUF files there, flat or nested
-(`<id>/<quant>.gguf`). `list_models` scans both layouts. On this machine the directory is
-`M:\ComfyUI_windows_portable\ComfyUI\models\unet`.
+Set `MODELS_DIR` in your environment or local `.env` file (default `models/`) and place GGUF files there, flat or nested
+(`<id>/<quant>.gguf`). `list_models` scans both layouts.
 
 ## Upstream sources
 

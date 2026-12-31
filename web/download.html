@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Download — SandForge Studio</title>
+  <meta name="description" content="Download SandForge Studio portable package for Windows or clone from GitHub." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://marcoand75.github.io/sandforge-studio/download.html" />
+  <script src="assets/theme-init.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-section="projects">
+  <a class="skip-link" href="#main-content" data-i18n="nav.skip">Vai al contenuto</a>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <header class="top">
+    <nav class="nav wrap" aria-label="Navigazione principale">
+      <a href="index.html" class="brand"><img src="assets/favicon.svg" alt="SandForge Studio" /><span>SandForge <span class="accent">Studio</span></span></a>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="navLinks" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+      </button>
+      <div id="navLinks" class="nav-links">
+        <a href="https://marcoand75.github.io/" class="nav-link nav-hub" data-i18n="nav.hub">← Sito principale</a>
+        <a href="index.html" class="nav-link" data-i18n="nav.home">Home</a>
+        <a href="architecture.html" class="nav-link" data-i18n="nav.arch">Architettura</a>
+        <a href="models.html" class="nav-link" data-i18n="nav.models">Modelli</a>
+        <a href="api.html" class="nav-link" data-i18n="nav.api">API</a>
+        <a href="download.html" class="nav-link active" aria-current="page" data-i18n="nav.download">Download</a>
+        <a href="docs.html" class="nav-link" data-i18n="nav.docs">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langBtn" class="ctrl-btn" type="button" hidden>IT</button>
+        <button id="themeBtn" class="ctrl-btn" type="button" aria-pressed="false" hidden>☾</button>
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <span class="badge">v0.2.0 · Release</span>
+      <h1><span class="it">Scarica SandForge Studio</span><span class="en">Download SandForge Studio</span></h1>
+      <p class="lead">
+        <span class="it">Archivio portatile Windows x64 con checksum SHA256 o installazione dai sorgenti via GitHub.</span>
+        <span class="en">Portable Windows x64 archive with SHA256 checksum or install from source via GitHub.</span>
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/marcoand75/sandforge-studio/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a>
+        <a class="btn btn-ghost" href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">Source Code</a>
+      </div>
+    </section>
+    <section class="grid g2">
+      <div class="card">
+        <h3><span class="it">Avvio da sorgenti</span><span class="en">Run from source</span></h3>
+<pre>git clone https://github.com/marcoand75/sandforge-studio.git
+cd sandforge-studio
+scripts\setup_dev.bat
+start_studio.bat</pre>
+      </div>
+      <div class="card">
+        <h3><span class="it">Requisiti</span><span class="en">Requirements</span></h3>
+        <p>• Python 3.10+ &amp; Node.js 20+<br />• GPU NVIDIA (6 GB+ VRAM consigliati)<br />• Modelli Dust GGUF scaricati in <code>models/</code> o <code>MODELS_DIR</code></p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-row">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="https://marcoand75.github.io/" class="pill">← marcoand75.github.io</a>
+        <a href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <div data-i18n="footer.note">Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)</div>
+    </div>
+  </footer>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <script src="assets/i18n.js"></script><script src="assets/site.js"></script>
+</body>
+</html>

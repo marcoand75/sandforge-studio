@@ -1,0 +1,10 @@
+{
+  "site": {
+    "name": "sandforge-studio",
+    "title": "SandForge Studio",
+    "url": "https://marcoand75.github.io/sandforge-studio/",
+    "hub": "https://marcoand75.github.io/",
+    "repo": "https://github.com/marcoand75/sandforge-studio"
+  },
+  "analytics": { "gtm": "", "ga4": "" }
+}

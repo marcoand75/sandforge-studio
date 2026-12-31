@@ -1,23 +1,32 @@
 {
   "app": { "title": "SandForge Studio" },
-  "common": { 
-    "toggleLanguage": "Toggle language",
-    "settings": "Settings",
-    "hide": "Hide"
+  "nav": {
+    "label": "Main navigation",
+    "studio": "Studio",
+    "library": "Library",
+    "help": "Help & About"
   },
-  "status": { "ready": "Ready" },
-  "credits": { "author": "Marco Andreacchio", "license": "MIT", "source": "Source on GitHub" },
-  "common": { 
+  "common": {
     "toggleLanguage": "Toggle language",
     "settings": "Settings",
     "hide": "Hide",
     "loading": "Loading...",
-    "back": "Back"
+    "back": "Back",
+    "unknown": "Unknown",
+    "refresh": "Refresh"
+  },
+  "status": { "ready": "Ready" },
+  "credits": {
+    "author": "Marco Andreacchio",
+    "license": "MIT",
+    "docs": "Docs & Site",
+    "source": "GitHub"
   },
   "wizard": {
     "title": "Welcome to SandForge Studio",
     "welcome": "Welcome to SandForge Studio",
     "welcomeDesc": "Local-first 3D generation with Dust models. Let's verify your system is ready.",
+    "openSetup": "System setup",
     "steps": "Setup Steps",
     "step1": "Detect GPU & VRAM",
     "step2": "Verify Models",
@@ -26,7 +35,7 @@
     "hardwareDetected": "Hardware Detected",
     "gpu": "GPU",
     "vram": "VRAM",
-    "profile": "Profile",
+    "profileLabel": "Profile",
     "recommended": "Recommended",
     "hardwareError": "Failed to detect hardware. Check backend connection.",
     "checkModels": "Check Models",
@@ -36,7 +45,7 @@
     "noModelsTitle": "No Models Found",
     "noModelsDesc": "SandForge Studio needs Dust GGUF models to generate 3D models.",
     "downloadManual": "Download models manually:",
-    "downloadCmd": "Place .gguf files in your MODELS_DIR:\nM:/ComfyUI_windows_portable/ComfyUI/models/unet/\n\nRequired files:\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf  \n• dust-research-v1-9b.Q4_K_M.gguf\n\nAnd mmproj files:\n• dust-research-v1-2b.mmproj-Q8_0.gguf\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
+    "downloadCmd": "Place .gguf files in your MODELS_DIR (default: models/):\n• dust-research-v1-2b.Q4_K_M.gguf\n• dust-research-v1-4b.Q4_K_M.gguf\n• dust-research-v1-9b.Q4_K_M.gguf\n\nAnd mmproj files for image input:\n• dust-research-v1-4b.mmproj-q8_0.gguf\n• dust-research-v1-9b.mmproj-Q8_0.gguf",
     "retryCheck": "Retry Check",
     "complete": "Start Generating",
     "next": "Next",
@@ -50,15 +59,21 @@
   },
   "studio": {
     "title": "Generate 3D Model",
-    "promptPlaceholder": "Describe your 3D model...",
+    "promptPlaceholder": "Describe your 3D model... (Ctrl+Enter to generate)",
+    "examples": "Examples",
+    "example_mug": "Mug",
+    "example_gear": "Spur gear",
+    "example_lamp": "Desk lamp",
     "generate": "Generate",
     "generating": "Generating...",
     "selectModel": "Model",
     "failed": "Generation failed",
+    "truncatedHint": "Increase Max Tokens to 15000 and Context Size to 16384 in Settings to avoid partial code.",
     "addImages": "Add reference images",
-    "imagesHint": "up to 4 — photos, turntable views or reference sheets",
+    "imagesHint": "up to 4 — auto-resized to Dust spec (white bg, multiples of 32, max 512×512)",
     "removeImage": "Remove image",
     "noMmproj": "Selected model has no vision projector (mmproj) — image input unavailable for it",
+    "mmprojReady": "Vision projector (mmproj) ready — images will be sent to the model",
     "settings": {
       "title": "Generation Settings",
       "llm": "LLM Sampling",
@@ -81,30 +96,35 @@
       "nGpuLayers": "GPU Layers (-ngl)",
       "contextSize": "Context Size (-c)",
       "useMmproj": "Force mmproj (vision projector)",
-      "presetDefault": "Default",
+      "presetOfficial": "Official (Dust)",
+      "presetPrecise": "Precise CAD",
+      "presetParts": "Modular Parts",
       "presetCreative": "Creative",
-      "presetPrecise": "Precise",
-      "instructions": "Adjust generation parameters. Use presets for common workflows. Most users only need Temperature and Max Tokens.",
-      "llmHint": "Temperature controls creativity (0.1=precise, 0.7=creative). Max Tokens limits output length. Top P/K fine-tune sampling diversity.",
+      "presetCustom": "Custom",
+      "instructions": "Pick a preset matching the Dust specs or adjust parameters manually. Use 15000 max tokens and 16384 context to avoid truncated code.",
+      "llmHint": "Temperature 0.0 (greedy) is recommended by Dust for valid Python code. Max Tokens prevents mid-script truncation.",
       "dustHint": "Flat = single feature tree (reliable). Parts = modular functions (for complex assemblies). Joints = enable articulations.",
-      "runtimeHint": "GPU Layers: how many layers on GPU (99=all). Context Size: token window. mmproj: enable vision for image input."
+      "runtimeHint": "GPU Layers: layers on GPU (99=all). Context Size: token window (16384 recommended for Dust). mmproj loads vision for image input."
     },
     "modelManager": {
       "title": "Model Manager",
       "selectModel": "Select Model",
       "load": "Load into VRAM",
+      "reload": "Reload with new settings",
       "unload": "Unload from VRAM",
       "loaded": "Model loaded",
       "unloaded": "No model loaded",
+      "visionOn": "Vision ON",
+      "visionOff": "Vision OFF",
       "noMmproj": "This model has no vision projector (mmproj)",
-      "vramHint": "Loading keeps the model in VRAM for instant generation. Unload to free GPU memory.",
+      "vramHint": "Loading keeps the model in VRAM for fast generation. Unload to free GPU memory.",
       "textCap": "Text Generation",
       "imageCap": "Image Input",
       "yes": "Yes",
       "no": "No"
     },
     "stages": {
-      "preflight": "Preparing environment...",
+      "preflight": "Preparing environment & images...",
       "generate": "Generating code...",
       "execute_sand3d": "Compiling with Sand3D...",
       "repair_1": "Auto-repair attempt 1...",
@@ -113,12 +133,43 @@
       "save_project": "Saving project..."
     }
   },
-  "viewer": { "noModel": "No model loaded", "loading": "Loading model..." },
-  "code": { "title": "Code", "params": "Parameters", "empty": "No code yet" },
-  "help": {
-    "title": "Help",
-    "diagnostics": "Diagnostics",
-    "diagnosticsInfo": "System and runtime diagnostics"
+  "viewer": {
+    "noModel": "No model loaded",
+    "loading": "Loading model...",
+    "turntable": "Toggle turntable",
+    "edges": "Toggle sharp edges",
+    "grid": "Toggle grid floor",
+    "resetCamera": "Reset camera",
+    "downloadGlb": "Download GLB"
   },
-  "library": { "title": "Library", "empty": "No projects yet" }
+  "code": {
+    "title": "Code",
+    "params": "Parameters",
+    "empty": "No code yet",
+    "lines": "lines",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "help": {
+    "title": "Help & Diagnostics",
+    "diagnostics": "System Diagnostics",
+    "diagnosticsInfo": "System and runtime diagnostics",
+    "diagnosticsOffline": "Backend unreachable. Start the studio server and click Refresh.",
+    "modelsFound": "Models found",
+    "profileRec": "Hardware profile",
+    "aboutTitle": "About SandForge Studio",
+    "aboutDesc": "Local-first 3D generation studio turning text and reference images into parametric 3D meshes via Dust models, llama.cpp, and Sand3D — 100% offline on your GPU.",
+    "creditsTitle": "Third-party credits"
+  },
+  "library": {
+    "title": "Project Library",
+    "empty": "No saved projects yet. Generate your first 3D model in Studio.",
+    "count": "saved projects",
+    "searchPlaceholder": "Search by prompt, model, or ID...",
+    "open": "Open",
+    "delete": "Delete",
+    "confirmDelete": "Delete this project permanently?",
+    "noGlb": "No GLB file available for this project",
+    "imageOnly": "(image-to-3D generation)"
+  }
 }

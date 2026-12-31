@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Models — SandForge Studio</title>
+  <meta name="description" content="Dust Research v1 2B, 4B, and 9B GGUF models, mmproj vision projectors, and VRAM profile recommendations." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://marcoand75.github.io/sandforge-studio/models.html" />
+  <script src="assets/theme-init.js"></script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-section="ai">
+  <a class="skip-link" href="#main-content" data-i18n="nav.skip">Vai al contenuto</a>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <header class="top">
+    <nav class="nav wrap" aria-label="Navigazione principale">
+      <a href="index.html" class="brand"><img src="assets/favicon.svg" alt="SandForge Studio" /><span>SandForge <span class="accent">Studio</span></span></a>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="navLinks" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+      </button>
+      <div id="navLinks" class="nav-links">
+        <a href="https://marcoand75.github.io/" class="nav-link nav-hub" data-i18n="nav.hub">← Sito principale</a>
+        <a href="index.html" class="nav-link" data-i18n="nav.home">Home</a>
+        <a href="architecture.html" class="nav-link" data-i18n="nav.arch">Architettura</a>
+        <a href="models.html" class="nav-link active" aria-current="page" data-i18n="nav.models">Modelli</a>
+        <a href="api.html" class="nav-link" data-i18n="nav.api">API</a>
+        <a href="download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        <a href="docs.html" class="nav-link" data-i18n="nav.docs">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <button id="langBtn" class="ctrl-btn" type="button" hidden>IT</button>
+        <button id="themeBtn" class="ctrl-btn" type="button" aria-pressed="false" hidden>☾</button>
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <span class="badge">Dust Research v1</span>
+      <h1><span class="it">Modelli GGUF e profili VRAM</span><span class="en">GGUF models &amp; VRAM profiles</span></h1>
+      <p class="lead">
+        <span class="it">I pesi dei modelli non sono ridistribuiti nel repository. Scaricali dai repository HuggingFace ufficiali e posizionali in models/ (o imposta MODELS_DIR in .env).</span>
+        <span class="en">Model weights are not redistributed in this repository. Download them from upstream HuggingFace repos and place them in models/ (or set MODELS_DIR in .env).</span>
+      </p>
+    </section>
+    <section>
+      <h2><span class="it">Scala VRAM stimata</span><span class="en">Estimated VRAM scale</span></h2>
+      <div class="card scale-chart">
+        <div class="scale-row"><span class="mono">2B Q4_K_M</span><div class="scale-track"><div class="scale-fill" style="width:28%"></div></div><span class="scale-val">~3.5 GB</span></div>
+        <div class="scale-row"><span class="mono">4B Q4_K_M</span><div class="scale-track"><div class="scale-fill" style="width:48%"></div></div><span class="scale-val">~5.5 GB</span></div>
+        <div class="scale-row"><span class="mono">9B Q4_K_M</span><div class="scale-track"><div class="scale-fill" style="width:76%"></div></div><span class="scale-val">~9.0 GB</span></div>
+        <div class="scale-row"><span class="mono">9B Q8_0</span><div class="scale-track"><div class="scale-fill" style="width:100%"></div></div><span class="scale-val">~12+ GB</span></div>
+      </div>
+    </section>
+    <section class="grid g3">
+      <div class="card"><h3>Dust 2B (Eco)</h3><p><span class="it">Veloce e leggero. Ideale per primitive semplici e test rapidi solo testo.</span><span class="en">Fast and lightweight. Best for simple primitives and fast text-only tests.</span></p><div class="chips"><span class="chip">Q4_K_M</span><span class="chip">Text</span></div></div>
+      <div class="card"><h3>Dust 4B (Balanced)</h3><p><span class="it">Ottimo equilibrio tra velocità e qualità per CAD, assemblaggi e immagini.</span><span class="en">Balanced speed/quality for CAD, assemblies, and image-to-3D.</span></p><div class="chips"><span class="chip">Q4_K_M</span><span class="chip">mmproj</span></div></div>
+      <div class="card"><h3>Dust 9B (Studio)</h3><p><span class="it">Massima fedeltà per geometrie complesse e dettagli fini su prompt testuali o fotografici.</span><span class="en">Highest fidelity for complex geometry and fine details from text or photos.</span></p><div class="chips"><span class="chip">Q4_K_M</span><span class="chip">mmproj</span></div></div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-row">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a href="https://marcoand75.github.io/" class="pill">← marcoand75.github.io</a>
+        <a href="https://github.com/marcoand75/sandforge-studio" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <div data-i18n="footer.note">Sito statico bilingue senza build step · Licenza MIT · Marco Andreacchio (marcoand75)</div>
+    </div>
+  </footer>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <script src="assets/i18n.js"></script><script src="assets/site.js"></script>
+</body>
+</html>

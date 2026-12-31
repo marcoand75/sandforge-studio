@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 import time
@@ -7,6 +8,7 @@ from typing import Optional
 
 from app.core.config import settings
 from app.core.hardware import detect_hardware
+from app.core.image_utils import normalize_image_data_url
 from app.core.llama_runner import LlamaRunner
 from app.core.sand3d_exec import Sand3DExecutor
 from app.core.param_parser import extract_params
@@ -21,8 +23,11 @@ SYSTEM_PROMPT = (
     "4. Boolean ops (cut/blend/dent/join) CONSUME inputs and return NEW object — ASSIGN IT\n"
     "   WRONG: s3d.join(a, b)\n"
     "   RIGHT: result = s3d.join(a, s3d.copy(b))\n"
-    "5. LAST LINE MUST BE: s3d.export(<result_variable>, 'model.glb')\n"
-    "6. Example:\n"
+    "5. CONSTRUCTORS (box, cylinder, cone, sphere, extrude, loft, revolve, spline, at, transform, fillet, chamfer, material, wire) take NUMBERS ONLY — NEVER use s3d.copy() on their arguments\n"
+    "   WRONG: s3d.box(\"cube\", s3d.copy(W), s3d.copy(D), s3d.copy(H))\n"
+    "   RIGHT: s3d.box(\"cube\", W, D, H)\n"
+    "6. LAST LINE MUST BE: s3d.export(<result_variable>, 'model.glb')\n"
+    "7. Example:\n"
     "import sand3d as s3d\n"
     "W = 20; D = 20; H = 20\n"
     "body = s3d.box(\"body\", W, D, H)\n"
@@ -65,6 +70,15 @@ class PipelineStage:
     progress: float = 0.0
 
 
+DEFAULT_CONTEXT_SIZE = 16384
+DEFAULT_N_GPU_LAYERS = 99
+DEFAULT_MAX_TOKENS = 15000
+DEFAULT_TEMPERATURE = 0.0
+DEFAULT_TOP_P = 1.0
+DEFAULT_TOP_K = 40
+DEFAULT_REPEAT_PENALTY = 1.05
+
+
 @dataclass
 class GenerationJob:
     id: str
@@ -77,6 +91,7 @@ class GenerationJob:
     params: list = field(default_factory=list)
     glb_url: Optional[str] = None
     error: Optional[str] = None
+    truncated: bool = False
     # LLM sampling
     temperature: Optional[float] = None
     max_tokens: Optional[int] = None
@@ -104,114 +119,213 @@ def _extract_code(text: str) -> str:
 
 
 def _fix_boolean_consumption(code: str) -> str:
-    """Fix Sand3D boolean consumption: wrap ALL tool args (2nd+) with s3d.copy().
-    
-    Sand3D boolean ops (cut, blend, dent, join) CONSUME their tool inputs (2nd, 3rd, ...).
-    cut/blend/dent: 2 args (target, tool)
-    join: N args (target, tool1, tool2, ...) - ALL tools consumed
+    """Fix Sand3D boolean consumption safely: wrap 2nd+ direct variable args of boolean ops.
+
+    Constructors take numbers/objects and must NOT have s3d.copy() around numeric literals or variables.
     """
-    lines = code.split('\n')
-    bool_ops = ['cut', 'blend', 'dent', 'join']
-    
-    for i, line in enumerate(lines):
-        for op in bool_ops:
-            # Match op(arg1, arg2, arg3, ...) - wrap all args after the first
-            pattern = rf'({re.escape(op)}\s*\()\s*([A-Za-z_]\w*)'
-            def first_arg_repl(m):
-                return f'{m.group(1)}{m.group(2)}'
-            line = re.sub(pattern, first_arg_repl, line)
-            
-            # Now wrap remaining args: , arg -> , s3d.copy(arg)
-            pattern = rf'(,\s*)([A-Za-z_]\w*)(\s*[),])'
-            def tool_repl(m):
-                return f'{m.group(1)}s3d.copy({m.group(2)}){m.group(3)}'
-            line = re.sub(pattern, tool_repl, line)
-            lines[i] = line
-    
-    return '\n'.join(lines)
+    code = re.sub(r's3d\.copy\(\s*(\d+(?:\.\d+)?)\s*\)', r'\1', code)
+
+    constructor_ops = [
+        'box', 'cylinder', 'cone', 'sphere', 'extrude', 'loft', 'revolve',
+        'spline', 'at', 'transform', 'fillet', 'chamfer', 'material', 'wire',
+    ]
+    for op in constructor_ops:
+        while True:
+            new_code = re.sub(
+                rf'(s3d\.{op}\s*\([^)]*)s3d\.copy\(\s*([A-Za-z_]\w*)\s*\)',
+                r'\1\2',
+                code,
+            )
+            if new_code == code:
+                break
+            code = new_code
+
+    bool_ops = ('cut', 'blend', 'dent', 'join')
+
+    class _Sand3DFixRewriter(ast.NodeTransformer):
+        def _wrap_copy(self, alias: str, node: ast.expr) -> ast.Call:
+            return ast.Call(
+                func=ast.Attribute(
+                    value=ast.Name(id=alias, ctx=ast.Load()),
+                    attr='copy',
+                    ctx=ast.Load(),
+                ),
+                args=[node],
+                keywords=[],
+            )
+
+        def visit_Assign(self, node: ast.Assign):
+            self.generic_visit(node)
+            # Fix: twin = s3d.transform(panel, ...) / twin = s3d.at(panel, ...)
+            # In Sand3D, at() and transform() mutate in-place and return the SAME pointer.
+            # When assigned to a different variable name, wrap the 1st Name arg in s3d.copy()
+            # so subsequent s3d.group(..., panel, twin) doesn't fail with "passed 2 times".
+            if (
+                len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Attribute)
+                and node.value.func.attr in ('transform', 'at')
+                and isinstance(node.value.func.value, ast.Name)
+                and node.value.func.value.id in ('s3d', 'sd', 'sand3d')
+                and len(node.value.args) >= 1
+                and isinstance(node.value.args[0], ast.Name)
+                and node.value.args[0].id != node.targets[0].id
+                and not any(kw.arg == 'on' for kw in node.value.keywords)
+            ):
+                node.value.args[0] = self._wrap_copy(node.value.func.value.id, node.value.args[0])
+            return node
+
+        def visit_Call(self, node: ast.Call):
+            self.generic_visit(node)
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr in bool_ops
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in ('s3d', 'sd', 'sand3d')
+                and len(node.args) >= 2
+            ):
+                new_args = [node.args[0]]
+                for arg in node.args[1:]:
+                    if isinstance(arg, ast.Name):
+                        new_args.append(self._wrap_copy(node.func.value.id, arg))
+                    else:
+                        new_args.append(arg)
+                node.args = new_args
+            return node
+
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+
+    # Only rewrite via AST when a boolean call has a bare Name tool arg
+    # OR an aliased transform/at call mutates another variable in-place
+    changed = False
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in bool_ops
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in ('s3d', 'sd', 'sand3d')
+            and any(isinstance(a, ast.Name) for a in node.args[1:])
+        ):
+            changed = True
+            break
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Attribute)
+            and node.value.func.attr in ('transform', 'at')
+            and isinstance(node.value.func.value, ast.Name)
+            and node.value.func.value.id in ('s3d', 'sd', 'sand3d')
+            and len(node.value.args) >= 1
+            and isinstance(node.value.args[0], ast.Name)
+            and node.value.args[0].id != node.targets[0].id
+            and not any(kw.arg == 'on' for kw in node.value.keywords)
+        ):
+            changed = True
+            break
+
+    if not changed:
+        return code
+
+    new_tree = _Sand3DFixRewriter().visit(tree)
+    ast.fix_missing_locations(new_tree)
+    return ast.unparse(new_tree)
+
+
+def _detect_s3d_alias(code: str) -> str:
+    if re.search(r"\bas\s+s3d\b", code):
+        return "s3d"
+    if re.search(r"\bas\s+sd\b", code):
+        return "sd"
+    return "sand3d"
 
 
 def _ensure_export(code: str) -> str:
-    # Fix boolean consumption first
+    """Guarantee top-level s3d.export(..., 'model.glb') without ever corrupting indented code."""
     code = _fix_boolean_consumption(code)
-    
-    if "export" in code:
+    alias = _detect_s3d_alias(code)
+
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        # Leave unparseable code intact so the real SyntaxError surfaces cleanly
         return code
-    alias = "s3d" if re.search(r"as\s+s3d", code) else ("sd" if re.search(r"as\s+sd", code) else "sand3d")
-    
-    # Track assignments to find best export target
-    # Priority: 1) boolean result, 2) assembly/union result, 3) last non-list assignment, 4) last standalone s3d call
-    bool_ops = ['cut', 'blend', 'dent', 'join']
-    assembly_ops = ['assembly', 'union']
-    last_bool_result = None
-    last_assembly_result = None
-    last_simple_assign = None
-    last_s3d_call = None
-    
-    for line in code.split('\n'):
-        # Boolean operations (highest priority - these return single objects)
-        for op in bool_ops:
-            pattern = rf'^([A-Za-z_]\w*)\s*=\s*(?:s3d\.)?{op}\s*\('
-            m = re.match(pattern, line)
-            if m:
-                last_bool_result = m.group(1)
-        
-        # Assembly/union operations
-        for op in assembly_ops:
-            pattern = rf'^([A-Za-z_]\w*)\s*=\s*(?:s3d\.)?{op}\s*\('
-            m = re.match(pattern, line)
-            if m:
-                last_assembly_result = m.group(1)
-        
-        # Simple assignments (skip ones with on=grid or other list-producing patterns)
-        m = re.match(r'^([A-Za-z_]\w*)\s*=', line)
-        if m:
-            var = m.group(1)
-            # Skip if line contains patterns that produce lists
-            if not any(p in line for p in ['on=s3d.grid', 'on = s3d.grid', 's3d.grid(']):
-                last_simple_assign = var
-        
-        # Standalone s3d calls (e.g., s3d.box(...) without assignment) - track last one
-        m = re.match(r'^(?:s3d\.)?([a-z_]\w*)\s*\(', line.strip())
-        if m and m.group(1) in ['box', 'cylinder', 'cone', 'sphere', 'extrude', 'loft', 'revolve', 'spline', 'at', 'transform', 'fillet', 'chamfer', 'material', 'wire', 'grid', 'assembly', 'union', 'cut', 'blend', 'dent', 'join']:
-            # Only track if not already assigned
-            if not re.match(r'^[A-Za-z_]\w*\s*=', line):
-                last_s3d_call = m.group(1)
-    
-    # If we have standalone s3d call, wrap it with assignment and export
-    if last_s3d_call and not (last_bool_result or last_assembly_result or last_simple_assign):
-        # Find the line and wrap it
-        lines = code.split('\n')
-        for i, line in enumerate(lines):
-            if f'{last_s3d_call}(' in line and not line.strip().startswith('s3d.export'):
-                m = re.match(r'^\s*(?:s3d\.)?([a-z_]\w*)\s*\(', line.strip())
-                if m and m.group(1) == last_s3d_call and not re.match(r'^\s*[A-Za-z_]\w*\s*=', line):
-                    lines[i] = f'__model = {line.strip()}'
-                    break
-        code = '\n'.join(lines)
-        return code + f"\n\n{alias}.export(__model, 'model.glb')\n"
-    
-    # Export priority: boolean > assembly > simple assign
+
+    # If code already calls .export(...), leave it alone
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "export"
+        ):
+            return code
+
+    bool_ops = {"cut", "blend", "dent", "join"}
+    assembly_ops = {"assembly", "union", "group"}
+    s3d_ops = {
+        "box", "cylinder", "cone", "sphere", "extrude", "loft", "revolve",
+        "spline", "at", "transform", "fillet", "chamfer", "material", "wire",
+        "assembly", "union", "group", "cut", "blend", "dent", "join",
+    }
+
+    last_bool_result: Optional[str] = None
+    last_assembly_result: Optional[str] = None
+    last_simple_assign: Optional[str] = None
+    last_top_s3d_expr: Optional[ast.Expr] = None
+    top_defs: list[ast.FunctionDef] = []
+
+    # STRICTLY inspect top-level statements ONLY (never lines inside def functions!)
+    for stmt in tree.body:
+        if isinstance(stmt, ast.FunctionDef):
+            top_defs.append(stmt)
+        elif isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+            var = stmt.targets[0].id
+            val = stmt.value
+            if isinstance(val, ast.Call) and isinstance(val.func, ast.Attribute):
+                op = val.func.attr
+                if op in bool_ops:
+                    last_bool_result = var
+                elif op in assembly_ops:
+                    last_assembly_result = var
+                elif op != "grid":
+                    last_simple_assign = var
+            else:
+                # Ignore simple numeric/string/list config constants unless nothing else exists
+                if isinstance(val, ast.Call):
+                    last_simple_assign = var
+        elif isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+            call = stmt.value
+            if isinstance(call.func, ast.Attribute) and call.func.attr in s3d_ops:
+                last_top_s3d_expr = stmt
+
     export_var = last_bool_result or last_assembly_result or last_simple_assign
-    
     if export_var:
         return code + f"\n\n{alias}.export({export_var}, 'model.glb')\n"
-    
-    funcs = re.findall(r"^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)", code, re.M)
-    if funcs:  # parts form fallback - check if first function has required args
-        func_name, func_args = funcs[0]
-        # Check if function has required positional args (no defaults)
-        has_required_args = False
-        if func_args.strip():
-            for arg in func_args.split(','):
-                arg = arg.strip()
-                if arg and '=' not in arg and not arg.startswith('*'):
-                    has_required_args = True
-                    break
-        if not has_required_args:
-            return code + f"\n\n__model = {func_name}()\n{alias}.export(__model, 'model.glb')\n"
-        # Function has required args - don't add fallback (model should handle export)
+
+    # Dust "parts" form: call the entry-point top-level function (first callable 0-arg def)
+    if top_defs:
+        for fn in top_defs:
+            num_required = len(fn.args.args) - len(fn.args.defaults)
+            if num_required <= 0:
+                return code + f"\n\n__model = {fn.name}()\n{alias}.export(__model, 'model.glb')\n"
         return code
+
+    # Standalone top-level s3d.* expression (flat form without assignment)
+    if last_top_s3d_expr is not None:
+        lines = code.split("\n")
+        start_idx = last_top_s3d_expr.lineno - 1
+        end_idx = (last_top_s3d_expr.end_lineno or last_top_s3d_expr.lineno) - 1
+        lines[start_idx] = f"__model = {lines[start_idx]}"
+        # Ensure we didn't touch anything indented
+        if end_idx >= start_idx:
+            return "\n".join(lines) + f"\n\n{alias}.export(__model, 'model.glb')\n"
+
     return code + f"\n\n{alias}.export(model, 'model.glb')\n"
 
 
@@ -251,19 +365,47 @@ class Pipeline:
     def _preflight(self, job: GenerationJob):
         self._stage(job, "preflight")
         detect_hardware()
-        # Build llama args from job parameters
-        base_args = self._llama_start_args(job)
-        
-        # mmproj handling
-        use_mmproj = job.use_mmproj if job.use_mmproj is not None else bool(job.images)
-        if use_mmproj:
-            mmproj = find_mmproj(job.model_tag)
-            if mmproj is None:
-                raise FileNotFoundError(f"no mmproj for '{job.model_tag}' in {settings.models_dir}")
-            base_args.extend(["--mmproj", str(mmproj)])
-        
-        # Pass full args to runner
-        self.runner.start_with_args(base_args)
+
+        # Normalize reference images to official Dust vision spec (white bg, mult of 32, <= 512^2)
+        if job.images:
+            normalized = []
+            for img_url in job.images:
+                norm_url, _, _ = normalize_image_data_url(img_url)
+                normalized.append(norm_url)
+            job.images = normalized
+
+        # Determine if mmproj is needed for this specific job
+        mmproj = find_mmproj(job.model_tag)
+        need_mmproj = bool(job.images) or (job.use_mmproj is True)
+        if need_mmproj and mmproj is None:
+            raise FileNotFoundError(f"no mmproj for '{job.model_tag}' in {settings.models_dir}")
+
+        target_ctx = job.context_size if job.context_size is not None else DEFAULT_CONTEXT_SIZE
+        target_ngl = job.n_gpu_layers if job.n_gpu_layers is not None else DEFAULT_N_GPU_LAYERS
+
+        runner = self.runner
+        need_reload = (
+            not runner.running
+            or getattr(runner, "_current_model_tag", None) != job.model_tag
+            or getattr(runner, "_has_mmproj", False) != need_mmproj
+            or getattr(runner, "_context_size", None) != target_ctx
+            or getattr(runner, "_n_gpu_layers", None) != target_ngl
+        )
+
+        if need_reload:
+            if runner.running:
+                self.runner.shutdown()
+
+            base_args = self._llama_start_args(job)
+            if need_mmproj and mmproj is not None:
+                base_args.extend(["--mmproj", str(mmproj)])
+
+            self.runner.start_with_args(base_args)
+            self.runner._has_mmproj = need_mmproj
+            self.runner._current_model_tag = job.model_tag
+            self.runner._context_size = target_ctx
+            self.runner._n_gpu_layers = target_ngl
+
         self._done(job, "preflight")
 
     def _resolve_model(self, tag: str) -> Path:
@@ -278,35 +420,30 @@ class Pipeline:
     def _llama_start_args(self, job: GenerationJob) -> list:
         """Build llama-server CLI args from job parameters."""
         model = self._resolve_model(job.model_tag)
-        args = [
+        n_gpu_layers = job.n_gpu_layers if job.n_gpu_layers is not None else DEFAULT_N_GPU_LAYERS
+        context_size = job.context_size if job.context_size is not None else DEFAULT_CONTEXT_SIZE
+        return [
             str(self.runner.binary_path),
             "-m", str(model),
             "--port", str(self.runner.port),
             "--host", "127.0.0.1",
             "--jinja",
             "--parallel", "1",
+            "-ngl", str(n_gpu_layers),
+            "-c", str(context_size),
         ]
-        if job.n_gpu_layers is not None:
-            args.extend(["-ngl", str(job.n_gpu_layers)])
-        else:
-            args.extend(["-ngl", "99"])
-        if job.context_size is not None:
-            args.extend(["-c", str(job.context_size)])
-        else:
-            args.extend(["-c", "6144"])
-        return args
 
-    def _generate_code(self, job: GenerationJob, temperature: Optional[float] = None, max_tokens: Optional[int] = None, error_hint: Optional[str] = None) -> str:
+    def _generate_code(self, job: GenerationJob, temperature: Optional[float] = None, max_tokens: Optional[int] = None, error_hint: Optional[str] = None) -> tuple[str, Optional[str]]:
         """One Dust completion under the official contract (images ride as parts)."""
-        temp = temperature if temperature is not None else job.temperature or 0.2
-        max_tok = max_tokens if max_tokens is not None else job.max_tokens or 2048
-        
-        # Build Dust header with optional overrides - ALWAYS send header for flat enforcement
+        temp = temperature if temperature is not None else (job.temperature if job.temperature is not None else DEFAULT_TEMPERATURE)
+        max_tok = max_tokens if max_tokens is not None else (job.max_tokens if job.max_tokens is not None else DEFAULT_MAX_TOKENS)
+        form = job.form if job.form in ("flat", "parts") else "flat"
+
         header_dict = {
             "task": "generate",
             "lang": "sand3d",
             "version": "1.x.x",
-            "form": "flat",
+            "form": form,
             "joints": job.joints if job.joints is not None else False,
         }
         if job.bbox:
@@ -314,22 +451,21 @@ class Pipeline:
         if job.largest_dimension:
             header_dict["largest_dimension"] = job.largest_dimension
         header = json.dumps(header_dict, separators=(",", ":"))
-        
-        # Gather all sampling params
-        top_p = job.top_p if job.top_p is not None else 1.0
-        top_k = job.top_k if job.top_k is not None else 40
-        repeat_penalty = job.repeat_penalty if job.repeat_penalty is not None else 1.1
+
+        top_p = job.top_p if job.top_p is not None else DEFAULT_TOP_P
+        top_k = job.top_k if job.top_k is not None else DEFAULT_TOP_K
+        repeat_penalty = job.repeat_penalty if job.repeat_penalty is not None else DEFAULT_REPEAT_PENALTY
         seed = job.seed if job.seed is not None else -1
-        
-        # Always use DUST_SYSTEM + header for consistent flat form
+
         parts = [header]
         if job.prompt.strip():
             parts.append(job.prompt.strip())
-        parts.append(FLAT_HINT)
+        if form == "flat":
+            parts.append(FLAT_HINT)
         if error_hint:
             parts.append(f"PREVIOUS ERROR (fix this):\n{error_hint[-1500:]}")
-        
-        raw = self.runner.complete(
+
+        raw, finish_reason = self.runner.complete_with_meta(
             system=DUST_SYSTEM,
             user="\n\n".join(parts),
             images=job.images,
@@ -340,11 +476,18 @@ class Pipeline:
             repeat_penalty=repeat_penalty,
             seed=seed,
         )
-        return _extract_code(raw)
+        return _extract_code(raw), finish_reason
 
     def _generate(self, job: GenerationJob):
         self._stage(job, "generate")
-        job.code = self._generate_code(job)
+        code, finish_reason = self._generate_code(job)
+        job.code = code
+        job.truncated = finish_reason == "length"
+        if job.truncated:
+            max_tok = job.max_tokens if job.max_tokens is not None else DEFAULT_MAX_TOKENS
+            raise RuntimeError(
+                f"Output truncated at max_tokens ({max_tok}). Increase Max Tokens (recommended: 15000) and Context Size (16384), then retry."
+            )
         self._done(job, "generate")
 
     def _execute(self, job: GenerationJob):
@@ -361,19 +504,36 @@ class Pipeline:
         while not result.success and attempts < 2:
             attempts += 1
             self._stage(job, f"repair_{attempts}")
-            mmproj = find_mmproj(job.model_tag) if job.images else None
-            self.runner.start(str(self._resolve_model(job.model_tag)), with_mmproj=mmproj is not None, mmproj_path=str(mmproj) if mmproj else None)
-            # Retry in flat form (more reliable for 4B) with error hint
             retry_job = GenerationJob(
                 id=job.id, prompt=job.prompt, model_tag=job.model_tag,
                 images=job.images, form="flat", joints=False,
-                temperature=0.45 + 0.2 * attempts,
-                max_tokens=job.max_tokens, top_p=job.top_p,
-                top_k=job.top_k, repeat_penalty=job.repeat_penalty,
-                seed=job.seed,
+                bbox=job.bbox, largest_dimension=job.largest_dimension,
+                temperature=0.3 + 0.2 * attempts,
+                max_tokens=job.max_tokens if job.max_tokens is not None else DEFAULT_MAX_TOKENS,
+                top_p=job.top_p, top_k=job.top_k,
+                repeat_penalty=job.repeat_penalty, seed=job.seed,
+                n_gpu_layers=job.n_gpu_layers, context_size=job.context_size,
+                use_mmproj=job.use_mmproj,
             )
-            code = _ensure_export(self._generate_code(retry_job, error_hint=result.stderr))
+            mmproj = find_mmproj(job.model_tag) if (job.images or job.use_mmproj) else None
+            base_args = self._llama_start_args(retry_job)
+            if mmproj is not None:
+                base_args.extend(["--mmproj", str(mmproj)])
+            self.runner.start_with_args(base_args)
+            self.runner._has_mmproj = mmproj is not None
+            self.runner._current_model_tag = job.model_tag
+            self.runner._context_size = retry_job.context_size if retry_job.context_size is not None else DEFAULT_CONTEXT_SIZE
+            self.runner._n_gpu_layers = retry_job.n_gpu_layers if retry_job.n_gpu_layers is not None else DEFAULT_N_GPU_LAYERS
+
+            raw_code, finish_reason = self._generate_code(retry_job, error_hint=result.stderr)
             self.runner.shutdown()
+            if finish_reason == "length":
+                job.code = raw_code
+                job.truncated = True
+                raise RuntimeError(
+                    f"Repair output truncated at max_tokens ({retry_job.max_tokens}). Increase Max Tokens (recommended: 15000) and Context Size (16384)."
+                )
+            code = _ensure_export(raw_code)
             (project / "gen.py").write_text(code, encoding="utf-8")
             result = self.executor.execute(code, project, expected_glb=project / "model.glb")
             if result.success:

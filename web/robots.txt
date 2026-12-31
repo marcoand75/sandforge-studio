@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://marcoand75.github.io/sandforge-studio/sitemap.xml

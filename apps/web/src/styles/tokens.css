@@ -1,21 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --obsidian: #0d0d0f;
-  --surface: #16161a;
-  --elevated: #1e1e23;
-  --border: #2a2a30;
-  --text: #e8e8ea;
-  --muted: #8b8b92;
-  --accent: #f5a623;
-  --cyan: #00d9ff;
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --error: #f87171;
+  color-scheme: dark;
+  --obsidian: #0a0810;
+  --bg: #0a0810;
+  --bg-2: #0f0c18;
+  --surface: #15121f;
+  --elevated: #1c1829;
+  --surface-2: #241f35;
+  --border: #272136;
+  --line-2: #332b4a;
+  --text: #ece9f5;
+  --text-2: #bdb6d0;
+  --muted: #8b81a3;
+  --accent: #ffa940;
+  --accent-dim: #d98a1f;
+  --accent-ink: #1c1206;
+  --cyan: #38bdf8;
+  --teal: #37d4a0;
+  --violet: #a78bfa;
+  --success: #37d4a0;
+  --warning: #ffcf3f;
+  --error: #ff5a45;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   background: var(--obsidian);
   color: var(--text);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
 }

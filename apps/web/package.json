@@ -1,6 +1,6 @@
 {
   "name": "sandforge-studio",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "description": "Local-first 3D generation studio: Dust models via llama.cpp + Sand3D. Parametric mesh from text/image, fully offline.",
   "main": "index.js",
   "homepage": "https://marcoand75.github.io/",
